@@ -15,7 +15,7 @@ from pathlib import Path
 
 SCRIPTS = Path(os.environ.get("LAB_SCRIPTS", Path(__file__).resolve().parents[2] / "scripts"))
 TRIALS = ["D-01", "D-02", "D-03", "D-04", "D-05", "D-06", "D-07", "D-08", "D-09", "D-09-T",
-          "D-10", "D-10-T", "D-11", "D-12", "D-12-T", "D-14", "D-14-R", "D-15", "D-13"]
+          "D-10", "D-10-T", "D-11", "D-12", "D-12-T", "D-14", "D-14-R", "D-15", "D-16", "D-13"]
 REQS = textwrap.dedent("""\
     requirements:
       - id: URS-01
