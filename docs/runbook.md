@@ -2,7 +2,7 @@
 
 A model to adapt under change control, not a procedure for any particular installation.
 Placeholders are in angle brackets (`<INSTANCE>`, `<BUCKET>`, `<REGION>`). Every section says what
-**ran here** (in this lab, local PostgreSQL 16 and CI) and what **remains to execute** on a real
+**ran here** (in this lab: PostgreSQL 16 containers, in CI and with Docker) and what **remains to execute** on a real
 environment. `gcloud` commands are given for orientation: check each one against the current
 Google Cloud documentation before it enters an approved procedure.
 

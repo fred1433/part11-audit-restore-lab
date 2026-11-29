@@ -145,7 +145,7 @@ neg() {  # neg <id> <db> <file> <what>
   tgt "${PSQL[@]}" -d "$db" -f db/database.sql
   tgt "${PSQL[@]}" -d "$db" -f "$file" > /dev/null
   o="$(verify_file tgt "$db" "$D/verify_$db.txt")"
-  detail="$(grep ' | anomaly_detected | ' "$D/verify_$db.txt" | awk -F' [|] ' '{print $1 ": " $3}' | paste -sd ';' - | sed 's/;/; /g')"
+  detail="$(grep ' | anomaly_detected | ' "$D/verify_$db.txt" | awk -F' [|] ' '{printf "%s%s: %s", (NR > 1 ? " / " : ""), $1, $3}')"
   record "$id" URS-16 "restore of a dump missing $what" anomaly_detected "$o: $detail" "$(verdict "$o" anomaly_detected)"
   tgt "${PSQL[@]}" -d "$db" -c "CREATE EXTENSION IF NOT EXISTS pgtap" >/dev/null
   set +e

@@ -1,7 +1,7 @@
 -- URS-14  A privileged bypass is detected, not prevented: the owner can disable a trigger, a
 --         superuser can set session_replication_role = replica, and a superuser can even recompute
 --         the whole chain. Against a manifest of chain heads kept outside the database, all are seen.
---         Superuser steps run on a local PostgreSQL; Cloud SQL does not grant SUPERUSER.
+--         Superuser steps run on a self-managed PostgreSQL; Cloud SQL does not grant SUPERUSER.
 \i tests/lib/begin.sql
 SELECT plan(8);
 SELECT lab_test.make_lot('T14-LOT');

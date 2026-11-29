@@ -43,8 +43,11 @@ LAB_IMPL=naive pg_prove -v -d lab_test tests/pgtap/URS-1[123]_*.sql   # red wher
 pg_prove -v -d lab_test tests/pgtap/URS-1[123]_*.sql                  # green
 ```
 
-(after `make test`, which creates `lab_test`; with Docker, prefix each line with
-`docker compose run --rm lab`.)
+after `make test`, which creates `lab_test`. With Docker:
+
+```
+docker compose run --rm -e LAB_IMPL=naive lab pg_prove -v -d lab_test tests/pgtap/URS-1[123]_*.sql
+```
 
 `make test` runs both and fails if the naive run stops failing exactly where expected
 (`scripts/check_reproduction.py`).
@@ -70,7 +73,7 @@ recomputed; a new form would be a new version. The verifier returns `verified`,
 
 The owner role is NOLOGIN; migrations run as a separate role that must `SET ROLE` (PostgreSQL 16
 `WITH INHERIT FALSE`); the application role only executes `SECURITY DEFINER` functions with a
-pinned `search_path` and reads records. The superuser rows ran on a local PostgreSQL 16. Cloud SQL
+pinned `search_path` and reads records. The superuser rows ran on a self-managed PostgreSQL 16 (the CI service container). Cloud SQL
 does not grant SUPERUSER, so which of these a privileged Cloud SQL role can do has to be checked on
 the real instance; the detection does not depend on it.
 
@@ -129,7 +132,7 @@ the source and `TARGET_PGHOST` (and `TARGET_PGPORT`) for an empty second instanc
 
 - Simulated: the two identification components (user ID and password against a bcrypt hash) stand
   in for an identity provider; password policy and sessions are not modelled.
-- Local only: the superuser bypasses (Cloud SQL has no SUPERUSER).
+- Self-managed PostgreSQL only: the superuser bypasses (Cloud SQL has no SUPERUSER).
 - Not executed: Cloud SQL point-in-time recovery, Cloud SQL export and import, bucket retention
   lock, backup alerts, secrets and access reviews. They are written in
   [`docs/runbook.md`](docs/runbook.md), a template to adapt under change control.

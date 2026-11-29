@@ -211,7 +211,7 @@ requirements:
       - cite: 21 CFR 11.10(e)
         text: "secure, computer-generated, time-stamped audit trails"
     basis: >-
-      Superuser steps run on a local PostgreSQL 16. Cloud SQL does not grant SUPERUSER; which of
+      Superuser steps run on a self-managed PostgreSQL 16 (CI service container, Docker). Cloud SQL does not grant SUPERUSER; which of
       these a privileged Cloud SQL role can perform must be checked on the real instance.
     status: tested
     evidence: tests/pgtap/URS-14_privileged_bypass.sql

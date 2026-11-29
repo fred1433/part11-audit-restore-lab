@@ -61,7 +61,7 @@ def main():
     out += ["", "## Not executed here", "",
             "- Cloud SQL point-in-time recovery (it creates a new instance): docs/runbook.md, section 5.",
             "- Cloud SQL export to Cloud Storage and import: docs/runbook.md, sections 3 and 4.",
-            "- Superuser steps of the tests ran on a local PostgreSQL; Cloud SQL does not grant SUPERUSER.",
+            "- Superuser steps of the tests ran on a self-managed PostgreSQL; Cloud SQL does not grant SUPERUSER.",
             "", "## Conclusion", "",
             (f"**PASS**: {len(results)} of {len(results)} trials met their expected result."
              if not failed else
