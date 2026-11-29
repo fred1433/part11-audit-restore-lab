@@ -248,6 +248,15 @@ ok=FAIL; [[ "$o" != verified ]] && has_all "$D/verify_${db}_external.txt" "could
 record D-15 "URS-16, URS-22" "restore, as lab_owner, of a dump with its values untouched and the API function batch.lot_status replaced" \
   "external verifier: not verified; lists the replaced function" \
   "$o: $(grep -o 'changed function batch.lot_status([^;]*' "$D/verify_${db}_external.txt" | head -n 1); records: $(grep -c ' | verified | ' "$D/verify_${db}_external.txt") lines verified" "$ok"
+# D-16: the restored copy, untouched, but with other session defaults set on its database. How values
+# and constraints print must not depend on them: the external verifier pins its own session settings.
+tgt "${PSQL[@]}" -d postgres -c "ALTER DATABASE $SRC_DB SET IntervalStyle = 'sql_standard'" \
+  -c "ALTER DATABASE $SRC_DB SET DateStyle = 'SQL, DMY'" -c "ALTER DATABASE $SRC_DB SET extra_float_digits = 3" \
+  -c "ALTER DATABASE $SRC_DB SET TimeZone = 'Asia/Tokyo'" >/dev/null
+o="$(verify_ext "$SRC_DB" "$D/verify_restored_other_defaults_external.txt")"
+record D-16 URS-16 "restored copy, untouched, with other database defaults (IntervalStyle sql_standard, DateStyle SQL DMY, extra_float_digits 3, TimeZone Asia/Tokyo)" \
+  verified "$o" "$(verdict "$o" verified)"
+tgt "${PSQL[@]}" -d postgres -c "ALTER DATABASE $SRC_DB RESET ALL" >/dev/null
 for db in lab_drill_neg_signature lab_drill_neg_entry lab_drill_neg_verifier lab_drill_neg_identity \
           lab_drill_neg_cast lab_drill_neg_cast_owner lab_drill_neg_api; do
   tgt "${PSQL[@]}" -d postgres -c "DROP DATABASE IF EXISTS $db" >/dev/null

@@ -6,8 +6,9 @@
 fictional dietary supplement lot, with its business rules in PL/pgSQL, tested inside the database
 with pgTAP. It reproduces three audit-verification failure scenarios: two false positives and a
 concurrent-write chain defect. It fixes each one, and ends with a restore drill that re-verifies
-the restored records with an external verifier that reads stored values directly and refuses a
-restored database whose catalog differs from the repository's. Every name, lot and value is
+the restored records with an external verifier that reads stored values directly, under session
+settings it pins itself, and refuses a restored database whose schema objects differ from the
+repository's. Every name, lot and value is
 synthetic.
 
 Four things to check first:

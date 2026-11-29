@@ -277,9 +277,9 @@ requirements:
       - cite: 21 CFR 111.35(b)(5)(ii)
         text: '"You must keep your backup software programs and data secure from alterations, inadvertent erasures, or loss"'
     status: tested
-    evidence: scripts/restore_drill.sh (D-01 to D-15), tests/drill/URS-16_restored_record.sql
+    evidence: scripts/restore_drill.sh (D-01 to D-16), tests/drill/URS-16_restored_record.sql
     expected: restored copy verified by both verifiers; every negative control not verified by the external verifier, which reads the stored value (14.250) under the cast and lists each catalog difference; the cast refused by a restore as lab_owner
-    needs: {drill: [D-01, D-02, D-04, D-05, D-06, D-08, D-09, D-09-T, D-10, D-10-T, D-11, D-12, D-12-T, D-13, D-14, D-14-R, D-15]}
+    needs: {drill: [D-01, D-02, D-04, D-05, D-06, D-08, D-09, D-09-T, D-10, D-10-T, D-11, D-12, D-12-T, D-13, D-14, D-14-R, D-15, D-16]}
 
   - id: URS-17
     title: Point-in-time recovery on Cloud SQL

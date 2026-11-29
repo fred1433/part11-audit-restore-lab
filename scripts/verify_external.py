@@ -205,6 +205,11 @@ def psql_json(db, sql):
     # One read-only transaction: the catalog and the rows come from the same snapshot.
     cmd = ["psql", "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-d", db,
            "-c", "SET search_path = pg_catalog, pg_temp",
+           # Session settings that change how values print are pinned here, whatever the
+           # database or role defaults are (a restored copy may carry other defaults).
+           "-c", "SET client_encoding = 'UTF8'", "-c", "SET DateStyle = 'ISO, YMD'",
+           "-c", "SET IntervalStyle = 'postgres'", "-c", "SET extra_float_digits = 1",
+           "-c", "SET TimeZone = 'UTC'", "-c", "SET bytea_output = 'hex'",
            "-c", "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY", "-c", sql, "-c", "COMMIT"]
     p = subprocess.run(cmd, capture_output=True, text=True)
     if p.returncode != 0:

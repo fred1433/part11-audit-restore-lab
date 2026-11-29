@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from evidence import tsv  # noqa: E402
 
 EXPECTED_TRIALS = ["D-01", "D-02", "D-03", "D-04", "D-05", "D-06", "D-07", "D-08", "D-09", "D-09-T",
-                   "D-10", "D-10-T", "D-11", "D-12", "D-12-T", "D-14", "D-14-R", "D-15", "D-13"]
+                   "D-10", "D-10-T", "D-11", "D-12", "D-12-T", "D-14", "D-14-R", "D-15", "D-16", "D-13"]
 MANDATORY_ENV = ["started_utc", "finished_utc", "commit", "image", "source_server", "target_server",
                  "pg_dump", "pg_restore", "dataset", "manifest_sha256", "dump_sha256", "catalog_reference_sha256"]
 
