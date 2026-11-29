@@ -22,10 +22,11 @@ SAVEPOINT modify;
 SET LOCAL session_replication_role = replica;
 UPDATE batch.entry SET value_num = 4.125 WHERE entry_id = :e1;
 SET LOCAL session_replication_role = origin;
-SELECT ok(EXISTS (SELECT 1 FROM audit.verify_chain('T06-LOT')
-                   WHERE check_name = 'signature ' || :s1 AND outcome = 'anomaly_detected'),
-  'content changed after signing: the signature is reported as no longer matching');
+SELECT EXISTS (SELECT 1 FROM audit.verify_chain('T06-LOT')
+                WHERE check_name = 'signature ' || :s1 AND outcome = 'anomaly_detected') AS seen_modified \gset
 ROLLBACK TO SAVEPOINT modify;
+SELECT ok(:'seen_modified'::boolean,
+  'content changed after signing: the signature is reported as no longer matching');
 
 SAVEPOINT copy;
 SET LOCAL session_replication_role = replica;
@@ -36,10 +37,10 @@ SELECT lot_id, target_kind, :e3, signer_person_id, printed_name, meaning, signed
   FROM batch.signature WHERE signature_id = :s1
 RETURNING signature_id AS copied \gset
 SET LOCAL session_replication_role = origin;
-SELECT ok(EXISTS (SELECT 1 FROM audit.verify_chain('T06-LOT')
-                   WHERE check_name = 'signature ' || :copied AND outcome = 'anomaly_detected'),
-  'a signature copied onto another entry is reported');
+SELECT EXISTS (SELECT 1 FROM audit.verify_chain('T06-LOT')
+                WHERE check_name = 'signature ' || :copied AND outcome = 'anomaly_detected') AS seen_copied \gset
 ROLLBACK TO SAVEPOINT copy;
+SELECT ok(:'seen_copied'::boolean, 'a signature copied onto another entry is reported');
 
 SELECT lab_test.entry_of('T06-LOT', 'microcrystalline cellulose') AS e2 \gset
 SELECT lab_test.correct(:e2, 'op.moreno', 8.04, 'kg', 'Transcription error');

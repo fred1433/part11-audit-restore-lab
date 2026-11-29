@@ -29,7 +29,7 @@ SELECT is((SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.prona
             WHERE n.nspname IN ('batch', 'audit', 'canon', 'ops') AND p.prosecdef
               AND (p.proacl IS NULL OR EXISTS (SELECT 1 FROM aclexplode(p.proacl) a WHERE a.grantee = 0))),
   0::bigint, 'PUBLIC cannot execute any SECURITY DEFINER function');
-SELECT throws_ok($$SELECT lab_test.app('SET ROLE lab_owner')$$,
-  '42501', NULL, 'lab_app cannot SET ROLE to the owner');
+SELECT ok(NOT pg_has_role('lab_app', 'lab_owner', 'SET') AND NOT pg_has_role('lab_app', 'lab_owner', 'USAGE'),
+  'lab_app can neither SET ROLE to the owner nor use its privileges');
 SELECT * FROM finish();
 ROLLBACK;

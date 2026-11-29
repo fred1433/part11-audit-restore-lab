@@ -11,11 +11,11 @@ SELECT dblink_connect('w1', lab_test.self_conn());
 SELECT dblink_connect('w2', lab_test.self_conn());
 SELECT dblink_exec('w1', 'SET ROLE lab_app');
 SELECT dblink_exec('w2', 'SET ROLE lab_app');
-SELECT dblink_exec('w1', format('SELECT scenario.start_chain(%L, %L)', :'impl', :'chain'));
+SELECT * FROM dblink('w1', format('SELECT scenario.start_chain(%L, %L)', :'impl', :'chain')) AS t (r text);
 
 SELECT dblink_exec('w1', 'BEGIN');
 SELECT dblink_exec('w2', 'BEGIN');
-SELECT dblink_exec('w1', format('SELECT scenario.append(%L, %L, %L)', :'impl', :'chain', 'writer 1'));
+SELECT * FROM dblink('w1', format('SELECT scenario.append(%L, %L, %L)', :'impl', :'chain', 'writer 1')) AS t (seq bigint);
 SELECT dblink_send_query('w2', format('SELECT scenario.append(%L, %L, %L)', :'impl', :'chain', 'writer 2'));
 SELECT pg_sleep(0.3);
 SELECT dblink_exec('w1', 'COMMIT');
