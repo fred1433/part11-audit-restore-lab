@@ -32,6 +32,8 @@ def parse(path):
 
 
 def main():
+    if len(sys.argv) != 2 or not Path(sys.argv[1]).exists():
+        sys.exit("usage: check_reproduction.py <verbose pg_prove output of the naive run>")
     results = parse(sys.argv[1])
     report, problems = {}, []
     for key, (must_fail, must_pass) in EXPECTED.items():

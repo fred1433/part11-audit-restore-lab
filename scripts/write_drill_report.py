@@ -22,6 +22,8 @@ def cell(s):
 
 
 def main():
+    if len(sys.argv) != 2 or not Path(sys.argv[1]).exists():
+        sys.exit("usage: write_drill_report.py <drill output directory, e.g. out/drill>")
     d = Path(sys.argv[1])
     env = dict((k, v) for k, v in tsv(d / "env.tsv", 2))
     steps = tsv(d / "steps.tsv", 2)

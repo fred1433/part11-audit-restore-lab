@@ -246,7 +246,7 @@ BEGIN
     out := out || format('entry #%s | %s | %s | %s | performed by %s [%s] | %s',
                          r.entry_id, r.step_code, r.field_name,
                          concat_ws(' ', r.value_text, r.value_num::text, r.unit,
-                                   CASE WHEN r.duration IS NOT NULL THEN canon.v1_interval(r.duration) END),
+                                   CASE WHEN r.duration IS NOT NULL THEN to_char(r.duration, 'HH24:MI:SS') END),
                          r.printed_name, r.performed_by, canon.v1_ts(r.performed_at))
         || CASE WHEN r.superseded_by IS NOT NULL THEN format(' | SUPERSEDED by entry #%s', r.superseded_by) ELSE '' END
         || nl;

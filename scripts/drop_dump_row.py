@@ -6,6 +6,8 @@ Exactly one row must be removed, otherwise the script fails.
 """
 import sys
 
+if len(sys.argv) != 4:
+    sys.exit("usage: drop_dump_row.py <plain.sql> <schema.table> <first column value>")
 src, table, key = sys.argv[1], sys.argv[2], sys.argv[3]
 removed, in_block = 0, False
 with open(src, encoding="utf-8") as f:

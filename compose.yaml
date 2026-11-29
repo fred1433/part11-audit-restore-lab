@@ -3,8 +3,8 @@
 #   docker compose run --rm lab make test
 #   docker compose run --rm lab make drill
 x-pg: &pg
-  build: docker
   image: part11-lab-pg:16
+  pull_policy: never
   environment:
     POSTGRES_PASSWORD: local-lab-only
   healthcheck:
@@ -18,10 +18,12 @@ x-pg: &pg
 services:
   db:
     <<: *pg
+    build: docker
   blank:
     <<: *pg
   lab:
     image: part11-lab-pg:16
+    pull_policy: never
     profiles: ["tools"]
     depends_on:
       db: { condition: service_healthy }

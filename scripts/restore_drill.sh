@@ -49,7 +49,7 @@ fresh_db "$SRC_DB"
 "${PSQL[@]}" -d "$SRC_DB" -c "ALTER DATABASE $SRC_DB SET timezone = 'America/Chicago'"
 step "source: synthetic records written through the API as lab_app and committed"
 "${PSQL[@]}" -d "$SRC_DB" -f scripts/seed_synthetic.sql
-counts="$("${PSQL[@]}" -At -d "$SRC_DB" -c "SELECT format('%s lots, %s entries (%s corrections), %s signatures, %s audit events',
+counts="$("${PSQL[@]}" -At -d "$SRC_DB" -c "SELECT format('%s lots, %s entries (of which corrections: %s), %s signatures, %s audit events',
   (SELECT count(*) FROM batch.lot), (SELECT count(*) FROM batch.entry),
   (SELECT count(*) FROM batch.entry WHERE supersedes_entry_id IS NOT NULL),
   (SELECT count(*) FROM batch.signature), (SELECT count(*) FROM audit.event))")"
@@ -140,12 +140,13 @@ ent_id="$("${PSQL[@]}" -At -d "$SRC_DB" -c "SELECT max(entry_id) FROM batch.entr
 python3 scripts/drop_dump_row.py "$D/lab_drill_plain.sql" batch.signature "$sig_id" > "$D/neg_signature.sql"
 python3 scripts/drop_dump_row.py "$D/lab_drill_plain.sql" batch.entry "$ent_id" > "$D/neg_entry.sql"
 neg() {  # neg <id> <db> <file> <what>
-  local id="$1" db="$2" file="$3" what="$4" o rc
+  local id="$1" db="$2" file="$3" what="$4" o rc detail
   tgt "${PSQL[@]}" -d postgres -c "DROP DATABASE IF EXISTS $db" -c "CREATE DATABASE $db"
   tgt "${PSQL[@]}" -d "$db" -f db/database.sql
   tgt "${PSQL[@]}" -d "$db" -f "$file" > /dev/null
   o="$(verify_file tgt "$db" "$D/verify_$db.txt")"
-  record "$id" URS-16 "restore of a dump missing $what" anomaly_detected "$o ($(cut -d'|' -f3 "$D/verify_$db.txt" | grep -v 'events, head' | head -n 2 | tr -s ' ' | paste -sd';' -))" "$(verdict "$o" anomaly_detected)"
+  detail="$(grep ' | anomaly_detected | ' "$D/verify_$db.txt" | awk -F' [|] ' '{print $1 ": " $3}' | paste -sd ';' - | sed 's/;/; /g')"
+  record "$id" URS-16 "restore of a dump missing $what" anomaly_detected "$o: $detail" "$(verdict "$o" anomaly_detected)"
   tgt "${PSQL[@]}" -d "$db" -c "CREATE EXTENSION IF NOT EXISTS pgtap" >/dev/null
   set +e
   tgt env LAB_MANIFEST="$D/manifest.json" pg_prove -d "$db" tests/drill/URS-16_restored_record.sql > "$D/restored_record_$db.tap" 2>&1

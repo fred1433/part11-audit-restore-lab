@@ -4,7 +4,8 @@
 --         The two writers are real separate sessions (dblink); their writes are committed.
 \i tests/lib/begin.sql
 SELECT plan(3);
-SELECT upper('T13-' || :'impl') AS chain \gset
+-- A fresh chain id per run, so the file can be rerun on the same database.
+SELECT upper('T13-' || :'impl' || '-' || left(md5(clock_timestamp()::text), 6)) AS chain \gset
 
 \o /dev/null
 SELECT dblink_connect('w1', lab_test.self_conn());

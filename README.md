@@ -39,9 +39,12 @@ without `--create` does not carry it, and every `row::text` digest differs on th
 while `canon_v1` verifies.
 
 ```
-LAB_IMPL=naive pg_prove -v tests/pgtap/URS-1[123]_*.sql     # red where the false alarm is
-pg_prove -v tests/pgtap/URS-1[123]_*.sql                    # green
+LAB_IMPL=naive pg_prove -v -d lab_test tests/pgtap/URS-1[123]_*.sql   # red where the false alarm is
+pg_prove -v -d lab_test tests/pgtap/URS-1[123]_*.sql                  # green
 ```
+
+(after `make test`, which creates `lab_test`; with Docker, prefix each line with
+`docker compose run --rm lab`.)
 
 `make test` runs both and fails if the naive run stops failing exactly where expected
 (`scripts/check_reproduction.py`).
@@ -114,6 +117,9 @@ docker compose up -d --wait
 docker compose run --rm lab make test
 docker compose run --rm lab make drill
 ```
+
+The drill needs a blank second instance: to run it again, `docker compose restart blank` first
+(its data lives in memory). `docker compose down` removes everything.
 
 With a local PostgreSQL 16 that has pgTAP and `pg_prove`: set `PGHOST`, `PGUSER`, `PGPASSWORD` for
 the source and `TARGET_PGHOST` (and `TARGET_PGPORT`) for an empty second instance, then `make test`,
