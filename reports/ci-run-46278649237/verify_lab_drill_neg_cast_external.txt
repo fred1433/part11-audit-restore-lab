@@ -1,2 +1,5 @@
+(catalog) | could_not_verify | differs from the repository's catalog (db/catalog_reference.txt): extra cast numeric -> text; changed extension pgcrypto; changed function audit.current_row_digest(p_table text, p_key text); extra function public.num_as_text(n numeric)
+(catalog vs manifest) | anomaly_detected | the catalog differs from the one recorded in the manifest
 SYN-LOT-0001 | anomaly_detected | batch.entry 1: row content differs from the digest audited at seq 2; batch.entry 1: the row_digest stored in the row differs from its content; signature 1: verified signature by Sam Patel (synthetic) no longer matches the content it signed; signature 3: reviewed signature by Robin Okafor (synthetic) no longer matches the content it signed; signature 4: approved for release signature by Robin Okafor (synthetic) no longer matches the content it signed
 SYN-LOT-0002 | verified | head seq 5 matches the external manifest
+identities | verified | head seq 9 matches the external manifest

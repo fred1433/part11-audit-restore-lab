@@ -1,0 +1,21 @@
+ set_config 
+------------
+ 
+(1 row)
+
+ setval 
+--------
+     25
+(1 row)
+
+ setval 
+--------
+      9
+(1 row)
+
+ setval 
+--------
+      5
+(1 row)
+
+psql:out/drill/neg_cast.sql:2915: ERROR:  must be owner of type numeric or type text

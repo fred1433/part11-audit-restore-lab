@@ -161,7 +161,7 @@ ok 8 - against the manifest kept outside the database, the recomputed chain is d
 ok 9 - stated limit: a manifest taken after the rewrite describes the rewritten state and cannot see it
 ok
 tests/pgtap/URS-15_privilege_boundary.sql ....... 
-1..14
+1..17
 ok 1 - the owner role cannot log in
 ok 2 - every table, index and sequence belongs to lab_owner
 ok 3 - every function belongs to lab_owner
@@ -174,8 +174,11 @@ ok 9 - PUBLIC cannot execute any SECURITY DEFINER function
 ok 10 - lab_app can neither SET ROLE to the owner nor use its privileges
 ok 11 - the readable copy keeps the days and months of a duration
 ok 12 - the readable copy keeps fractions of a second
-ok 13 - a free-text value that imitates a signature line does not become a line of the copy
-ok 14 - the value is shown quoted, its line breaks escaped
+ok 13 - a duration of 100 hours prints 100:00:00, not 10:00:00
+ok 14 - days, more than 99 hours and a fraction of a second are all kept
+ok 15 - months, days, 1000 hours and one microsecond are all kept
+ok 16 - a free-text value that imitates a signature line does not become a line of the copy
+ok 17 - the value is shown quoted, its line breaks escaped
 ok
 tests/pgtap/URS-21_concurrent_rules.sql ......... 
 1..10
@@ -191,7 +194,7 @@ ok 9 - race 4: no verification signature sits on a superseded entry
 ok 10 - all four lots verify against a manifest taken after the races (no alarm created by the races)
 ok
 tests/pgtap/URS-22_writes_outside_api.sql ....... 
-1..9
+1..17
 ok 1 - the owner (migration login after SET ROLE) cannot insert a release signature directly
 ok 2 - nor can a superuser session
 ok 3 - the owner cannot insert an audit event
@@ -201,6 +204,15 @@ ok 6 - stated limit: with the guard triggers disabled, the owner's forged releas
 ok 7 - the verifier flags it, even without the manifest: written by session lab_migrator, not the application login
 ok 8 - the rule re-check flags a release that no review covers
 ok 9 - with every trigger of the table disabled, the forged signature has no audit event and is flagged
+ok 10 - stated limit: a superuser acting as lab_app through its own function releases the lot
+ok 11 - the guard passes it and its audit event names the application login
+ok 12 - while that function exists, the catalog differs from a manifest taken before it
+ok 13 - stated limit: once the function is dropped, a manifest taken afterwards verifies everything (neither prevented nor detected)
+reviewed
+ok 14 - stated limit: a replaced API function writes a release that the guard passes, under the application login
+ok 15 - the replaced function is detected against a manifest taken before it: the catalog digest differs
+ok 16 - the detail says the catalog changed
+ok 17 - stated limit: against a manifest taken after the replacement, the in-database verifier sees nothing (the external verifier compares with the repository, D-15)
 ok
 tests/pgtap/URS-23_verifier_inputs.sql .......... 
 1..13
@@ -219,16 +231,27 @@ ok 12 - the readable copy says its integrity line comes from internal checks onl
 ok 13 - the verification functions have no default for the manifest
 ok
 tests/pgtap/URS-24_identities.sql ............... 
-1..8
+1..17
 ok 1 - after a privileged rename, the readable copy still shows the name recorded at the time
 ok 2 - the rename is detected: the people reference set differs from the manifest
 ok 3 - a password reset by the owner is detected against the manifest
-ok 4 - user IDs removed with triggers off: detected by count and by content
+ok 4 - user IDs removed with triggers off: detected by count, by content and by the identity chain
 ok 5 - a migration removed from the ledger: detected
 ok 6 - an entry keeps the printed name of its performer as written
 ok 7 - a lot keeps the printed name of the person who opened it
 ok 8 - untouched: every chain, table count and reference set verifies
+ok 9 - every person and every user ID has its event on the identity chain
+ok 10 - a user ID is never deleted (deactivate it instead)
+63
+ok 11 - the release signature records the user ID it was made with
+ok 12 - the readable copy shows that user ID on the signature line
+ok 13 - adding the user ID wrote one identity event, by session lab_migrator
+ok 14 - detected even against a manifest taken after the release: an identity changed by the migration login
+ok 15 - the detail names the user ID and the session
+67
+ok 16 - by a superuser: the signature names the user ID and the identity event names that session
+ok 17 - stated limit: a user ID added by a superuser session is not flagged; against a manifest taken after, everything verifies
 ok
 All tests successful.
-Files=19, Tests=174,  5 wallclock secs ( 0.08 usr  0.03 sys +  0.20 cusr  0.15 csys =  0.46 CPU)
+Files=19, Tests=194,  6 wallclock secs ( 0.04 usr  0.04 sys +  0.16 cusr  0.12 csys =  0.36 CPU)
 Result: PASS

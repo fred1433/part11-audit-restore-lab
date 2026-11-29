@@ -1,37 +1,45 @@
 {
     "chains": {
+        "identities": {
+            "events": 9,
+            "entries": 0,
+            "head_seq": 9,
+            "head_hash": "f9a55b53078780e81a8eb6063f9ae32583fcaeaae0103ce7b2991835e418404c",
+            "signatures": 0
+        },
         "SYN-LOT-0001": {
             "events": 11,
             "entries": 6,
             "head_seq": 11,
-            "head_hash": "3780ef511ad0f178e7bafbabea2b05ee0b56807e5918c7f6069d0c568f98d9e3",
+            "head_hash": "bc7f8477d6fbe648d056a8cfd7980674e0ef922f3be1a848d293a45d37d81468",
             "signatures": 4
         },
         "SYN-LOT-0002": {
             "events": 5,
             "entries": 3,
             "head_seq": 5,
-            "head_hash": "e0b10dd16a25addc9f23c20399edc7116744dc4182e47411d4ed3913a1005a80",
+            "head_hash": "25e22c0d2a66a36308033c48bc8cb0237e0449a44b7fef47ddb4b04793de70e3",
             "signatures": 1
         }
     },
     "tables": {
         "batch.lot": 2,
-        "audit.event": 16,
+        "audit.event": 25,
         "batch.entry": 9,
         "batch.person": 4,
         "batch.signature": 5,
-        "audit.chain_head": 2,
+        "audit.chain_head": 3,
         "batch.credential": 5,
         "ops.schema_migration": 4
     },
+    "catalog": "6b81a04f5bf0e221fe9b1660ce5d7c17bf90d65dd4a7516321b2be3e8fe7f204",
     "database": "lab_drill",
-    "taken_at": "2026-11-29T14:45:36.970804Z",
+    "taken_at": "2026-11-29T15:29:44.155646Z",
     "reference": {
         "batch.person": "2f064a57b8ad1496b6fd6adaeb295fbd488a8e5ccde62f779bd498218aae71fe",
-        "batch.credential": "8214c63ac18e60a33c29aaa5ad5e7a195f436a40e869780b453170bf1fda2531",
-        "ops.schema_migration": "459ac6c3518d8dca3025bb228c4210ab1d1405e3c66eb8effb0708a4f3b772c0"
+        "batch.credential": "618b2f0a312d120abd1f49f3a438412a8cbffbf2ca02838795a301afc86e98d6",
+        "ops.schema_migration": "b655ef49faafce11e3f9782acac5c334d10b4be0d31d9601d38affb2e231f22e"
     },
     "canon_version": "canon_v1",
-    "manifest_format": "lab_manifest_v2"
+    "manifest_format": "lab_manifest_v3"
 }

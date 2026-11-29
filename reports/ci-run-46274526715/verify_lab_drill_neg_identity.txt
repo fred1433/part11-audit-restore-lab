@@ -1,6 +1,0 @@
-(reference batch.credential) | anomaly_detected | the content of this reference set differs from the manifest
-(reference ops.schema_migration) | anomaly_detected | the content of this reference set differs from the manifest
-SYN-LOT-0001 | verified | chain: head seq 11 3780ef511ad0 matches the external manifest
-SYN-LOT-0002 | verified | chain: head seq 5 e0b10dd16a25 matches the external manifest
-(table batch.credential) | anomaly_detected | 0 rows; the manifest recorded 5
-(table ops.schema_migration) | anomaly_detected | 0 rows; the manifest recorded 4

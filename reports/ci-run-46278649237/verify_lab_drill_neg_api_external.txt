@@ -1,0 +1,5 @@
+(catalog) | could_not_verify | differs from the repository's catalog (db/catalog_reference.txt): changed function batch.lot_status(p_lot text)
+(catalog vs manifest) | anomaly_detected | the catalog differs from the one recorded in the manifest
+SYN-LOT-0001 | verified | head seq 11 matches the external manifest
+SYN-LOT-0002 | verified | head seq 5 matches the external manifest
+identities | verified | head seq 9 matches the external manifest
