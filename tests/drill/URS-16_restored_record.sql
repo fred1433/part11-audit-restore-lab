@@ -5,8 +5,10 @@
 \getenv manifest_file LAB_MANIFEST
 \set m `cat :'manifest_file'`
 SELECT plan(8);
-SELECT is((SELECT count(*) FROM audit.verify_all(:'m'::jsonb) WHERE outcome <> 'verified'), 0::bigint,
-  'every restored chain verifies against the manifest taken before the dump');
+-- pgTAP had to be installed to run this file, so the catalog no longer equals the manifest's:
+-- the catalog line was checked before, by D-05 (external verifier) and D-06 (in-database).
+SELECT is((SELECT count(*) FROM audit.verify_all(:'m'::jsonb) WHERE outcome <> 'verified' AND chain_id <> '(catalog)'), 0::bigint,
+  'every restored chain, table count and reference set verifies against the manifest taken before the dump');
 SELECT is(audit.manifest() -> 'tables', :'m'::jsonb -> 'tables', 'row counts per table equal the manifest');
 SELECT is((SELECT count(*) FROM jsonb_object_keys(audit.manifest() -> 'chains')),
           (SELECT count(*) FROM jsonb_object_keys(:'m'::jsonb -> 'chains')), 'same number of chains as the manifest');

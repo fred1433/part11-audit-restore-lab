@@ -63,6 +63,10 @@ BEGIN
     SELECT canon.sha256_hex(canon.v1_entry(e)) INTO v FROM batch.entry e WHERE e.entry_id = p_key::bigint;
   ELSIF p_table = 'batch.signature' THEN
     SELECT canon.sha256_hex(canon.v1_signature(s)) INTO v FROM batch.signature s WHERE s.signature_id = p_key::bigint;
+  ELSIF p_table = 'batch.person' THEN
+    SELECT canon.sha256_hex(canon.v1_person(p)) INTO v FROM batch.person p WHERE p.person_id = p_key;
+  ELSIF p_table = 'batch.credential' THEN
+    SELECT canon.sha256_hex(canon.v1_credential(c)) INTO v FROM batch.credential c WHERE c.user_id = p_key;
   END IF;
   RETURN v;
 END $$;
@@ -214,9 +218,9 @@ BEGIN
     RAISE EXCEPTION 'the person who performed entry % cannot verify it', p_entry USING ERRCODE = 'LB003';
   END IF;
   INSERT INTO batch.signature (lot_id, target_kind, target_entry_id, signer_person_id, printed_name, meaning,
-                               signed_at, signed_digest, auth_components, row_digest, canon_version)
+                               signed_at, signed_digest, auth_components, auth_user_id, row_digest, canon_version)
   VALUES (e.lot_id, 'entry', p_entry, v_person, '', 'verified',
-          clock_timestamp(), v_now, 'user_id+password', '', '')
+          clock_timestamp(), v_now, 'user_id+password', p_user, '', '')
   RETURNING signature_id INTO v_id;
   RETURN v_id;
 END $$;
@@ -266,9 +270,9 @@ BEGIN
   END IF;
 
   INSERT INTO batch.signature (lot_id, target_kind, target_entry_id, signer_person_id, printed_name, meaning,
-                               signed_at, signed_digest, auth_components, row_digest, canon_version)
+                               signed_at, signed_digest, auth_components, auth_user_id, row_digest, canon_version)
   VALUES (p_lot, 'lot', NULL, v_person, '', p_meaning, clock_timestamp(), v_now,
-          'user_id+password', '', '')
+          'user_id+password', p_user, '', '')
   RETURNING signature_id INTO v_id;
   RETURN v_id;
 END $$;

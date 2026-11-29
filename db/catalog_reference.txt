@@ -1,0 +1,299 @@
+# Catalog of a clean install of db/migrations (make catalog). scripts/verify_external.py compares a restored copy with it;
+# scripts/run_tests.sh fails while a fresh install differs. Built-in objects (oid below 16384) are not listed.
+column | audit.chain_head.chain_id | type=text notnull=t default= identity= generated= collation=default acl=
+column | audit.chain_head.head_hash | type=text notnull=f default= identity= generated= collation=default acl=
+column | audit.chain_head.head_seq | type=bigint notnull=t default= identity= generated= collation= acl=
+column | audit.chain_head_pkey.chain_id | type=text notnull=f default= identity= generated= collation=default acl=
+column | audit.event.canon_version | type=text notnull=t default= identity= generated= collation=default acl=
+column | audit.event.chain_id | type=text notnull=t default= identity= generated= collation=default acl=
+column | audit.event.chain_seq | type=bigint notnull=t default= identity= generated= collation= acl=
+column | audit.event.db_session | type=text notnull=t default= identity= generated= collation=default acl=
+column | audit.event.event_hash | type=text notnull=t default= identity= generated= collation=default acl=
+column | audit.event.event_id | type=bigint notnull=t default= identity=a generated= collation= acl=
+column | audit.event.prev_hash | type=text notnull=f default= identity= generated= collation=default acl=
+column | audit.event.recorded_at | type=timestamp with time zone notnull=t default= identity= generated= collation= acl=
+column | audit.event.row_digest | type=text notnull=t default= identity= generated= collation=default acl=
+column | audit.event.row_key | type=text notnull=t default= identity= generated= collation=default acl=
+column | audit.event.row_table | type=text notnull=t default= identity= generated= collation=default acl=
+column | audit.event_chain_id_chain_seq_key.chain_id | type=text notnull=f default= identity= generated= collation=default acl=
+column | audit.event_chain_id_chain_seq_key.chain_seq | type=bigint notnull=f default= identity= generated= collation= acl=
+column | audit.event_event_id_seq.is_called | type=boolean notnull=t default= identity= generated= collation= acl=
+column | audit.event_event_id_seq.last_value | type=bigint notnull=t default= identity= generated= collation= acl=
+column | audit.event_event_id_seq.log_cnt | type=bigint notnull=t default= identity= generated= collation= acl=
+column | audit.event_pkey.event_id | type=bigint notnull=f default= identity= generated= collation= acl=
+column | audit.event_row_once.row_key | type=text notnull=f default= identity= generated= collation=default acl=
+column | audit.event_row_once.row_table | type=text notnull=f default= identity= generated= collation=default acl=
+column | batch.credential.active | type=boolean notnull=t default=true identity= generated= collation= acl=
+column | batch.credential.person_id | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.credential.secret_hash | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.credential.user_id | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.credential_pkey.user_id | type=text notnull=f default= identity= generated= collation=default acl=
+column | batch.entry.canon_version | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.entry.correction_reason | type=text notnull=f default= identity= generated= collation=default acl=
+column | batch.entry.duration | type=interval notnull=f default= identity= generated= collation= acl=
+column | batch.entry.entry_id | type=bigint notnull=t default= identity=a generated= collation= acl=
+column | batch.entry.field_name | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.entry.lot_id | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.entry.performed_at | type=timestamp with time zone notnull=t default= identity= generated= collation= acl=
+column | batch.entry.performed_by | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.entry.performed_by_name | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.entry.row_digest | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.entry.step_code | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.entry.supersedes_entry_id | type=bigint notnull=f default= identity= generated= collation= acl=
+column | batch.entry.unit | type=text notnull=f default= identity= generated= collation=default acl=
+column | batch.entry.value_num | type=numeric notnull=f default= identity= generated= collation= acl=
+column | batch.entry.value_text | type=text notnull=f default= identity= generated= collation=default acl=
+column | batch.entry_entry_id_seq.is_called | type=boolean notnull=t default= identity= generated= collation= acl=
+column | batch.entry_entry_id_seq.last_value | type=bigint notnull=t default= identity= generated= collation= acl=
+column | batch.entry_entry_id_seq.log_cnt | type=bigint notnull=t default= identity= generated= collation= acl=
+column | batch.entry_lot.lot_id | type=text notnull=f default= identity= generated= collation=default acl=
+column | batch.entry_pkey.entry_id | type=bigint notnull=f default= identity= generated= collation= acl=
+column | batch.entry_superseded_once.supersedes_entry_id | type=bigint notnull=f default= identity= generated= collation= acl=
+column | batch.lot.canon_version | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.lot.lot_id | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.lot.master_record_ref | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.lot.opened_at | type=timestamp with time zone notnull=t default= identity= generated= collation= acl=
+column | batch.lot.opened_by | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.lot.opened_by_name | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.lot.product_name | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.lot.row_digest | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.lot_pkey.lot_id | type=text notnull=f default= identity= generated= collation=default acl=
+column | batch.one_release_decision.lot_id | type=text notnull=f default= identity= generated= collation=default acl=
+column | batch.person.is_quality | type=boolean notnull=t default=false identity= generated= collation= acl=
+column | batch.person.person_id | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.person.printed_name | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.person_pkey.person_id | type=text notnull=f default= identity= generated= collation=default acl=
+column | batch.signature.auth_components | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.signature.auth_user_id | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.signature.canon_version | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.signature.lot_id | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.signature.meaning | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.signature.printed_name | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.signature.row_digest | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.signature.signature_id | type=bigint notnull=t default= identity=a generated= collation= acl=
+column | batch.signature.signed_at | type=timestamp with time zone notnull=t default= identity= generated= collation= acl=
+column | batch.signature.signed_digest | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.signature.signer_person_id | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.signature.target_entry_id | type=bigint notnull=f default= identity= generated= collation= acl=
+column | batch.signature.target_kind | type=text notnull=t default= identity= generated= collation=default acl=
+column | batch.signature_lot.lot_id | type=text notnull=f default= identity= generated= collation=default acl=
+column | batch.signature_pkey.signature_id | type=bigint notnull=f default= identity= generated= collation= acl=
+column | batch.signature_signature_id_seq.is_called | type=boolean notnull=t default= identity= generated= collation= acl=
+column | batch.signature_signature_id_seq.last_value | type=bigint notnull=t default= identity= generated= collation= acl=
+column | batch.signature_signature_id_seq.log_cnt | type=bigint notnull=t default= identity= generated= collation= acl=
+column | ops.schema_migration.applied_at | type=timestamp with time zone notnull=t default=clock_timestamp() identity= generated= collation= acl=
+column | ops.schema_migration.applied_by | type=text notnull=t default=SESSION_USER identity= generated= collation=default acl=
+column | ops.schema_migration.file_sha256 | type=text notnull=t default= identity= generated= collation=default acl=
+column | ops.schema_migration.version | type=text notnull=t default= identity= generated= collation=default acl=
+column | ops.schema_migration_pkey.version | type=text notnull=f default= identity= generated= collation=default acl=
+constraint | audit.chain_head.chain_head_pkey | PRIMARY KEY (chain_id)
+constraint | audit.event.event_chain_id_chain_seq_key | UNIQUE (chain_id, chain_seq)
+constraint | audit.event.event_chain_seq_check | CHECK ((chain_seq >= 1))
+constraint | audit.event.event_pkey | PRIMARY KEY (event_id)
+constraint | batch.credential.credential_person_id_fkey | FOREIGN KEY (person_id) REFERENCES batch.person(person_id)
+constraint | batch.credential.credential_pkey | PRIMARY KEY (user_id)
+constraint | batch.credential.credential_secret_hash_check | CHECK ((secret_hash ~~ '$2a$%'::text))
+constraint | batch.entry.correction_has_reason | CHECK (((supersedes_entry_id IS NULL) = (correction_reason IS NULL)))
+constraint | batch.entry.entry_duration_check | CHECK ((duration >= '00:00:00'::interval))
+constraint | batch.entry.entry_field_name_check | CHECK ((field_name ~ '[[:alnum:]]'::text))
+constraint | batch.entry.entry_lot_id_fkey | FOREIGN KEY (lot_id) REFERENCES batch.lot(lot_id)
+constraint | batch.entry.entry_performed_by_fkey | FOREIGN KEY (performed_by) REFERENCES batch.person(person_id)
+constraint | batch.entry.entry_pkey | PRIMARY KEY (entry_id)
+constraint | batch.entry.entry_step_code_check | CHECK ((step_code ~ '^[A-Z_]+$'::text))
+constraint | batch.entry.entry_supersedes_entry_id_fkey | FOREIGN KEY (supersedes_entry_id) REFERENCES batch.entry(entry_id)
+constraint | batch.entry.has_a_value | CHECK ((num_nonnulls(value_text, value_num, duration) >= 1))
+constraint | batch.entry.reason_not_blank | CHECK (((correction_reason IS NULL) OR (correction_reason ~ '[[:alnum:]]'::text)))
+constraint | batch.lot.lot_lot_id_check | CHECK ((lot_id ~ '^[A-Z0-9-]+$'::text))
+constraint | batch.lot.lot_opened_by_fkey | FOREIGN KEY (opened_by) REFERENCES batch.person(person_id)
+constraint | batch.lot.lot_pkey | PRIMARY KEY (lot_id)
+constraint | batch.person.person_person_id_check | CHECK ((person_id ~ '^[A-Z0-9-]+$'::text))
+constraint | batch.person.person_pkey | PRIMARY KEY (person_id)
+constraint | batch.person.person_printed_name_check | CHECK ((printed_name ~ '[[:alnum:]]'::text))
+constraint | batch.signature.signature_check | CHECK (((target_kind = 'entry'::text) = (target_entry_id IS NOT NULL)))
+constraint | batch.signature.signature_check1 | CHECK (((target_kind = 'entry'::text) = (meaning = 'verified'::text)))
+constraint | batch.signature.signature_lot_id_fkey | FOREIGN KEY (lot_id) REFERENCES batch.lot(lot_id)
+constraint | batch.signature.signature_meaning_check | CHECK ((meaning = ANY (ARRAY['verified'::text, 'reviewed'::text, 'approved for release'::text, 'rejected'::text])))
+constraint | batch.signature.signature_pkey | PRIMARY KEY (signature_id)
+constraint | batch.signature.signature_signed_digest_check | CHECK ((signed_digest ~ '^[0-9a-f]{64}$'::text))
+constraint | batch.signature.signature_signer_person_id_fkey | FOREIGN KEY (signer_person_id) REFERENCES batch.person(person_id)
+constraint | batch.signature.signature_target_entry_id_fkey | FOREIGN KEY (target_entry_id) REFERENCES batch.entry(entry_id)
+constraint | batch.signature.signature_target_kind_check | CHECK ((target_kind = ANY (ARRAY['entry'::text, 'lot'::text])))
+constraint | ops.schema_migration.schema_migration_pkey | PRIMARY KEY (version)
+default privileges | lab_owner..f | lab_owner:EXECUTE:f:lab_owner
+extension | pgcrypto | version=1.3 schema=ext owner=lab_owner
+function | audit.app_login_role() | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=a41a17bdc5c7a4ccf9fd13da3535a2527547cb91cd231ff258cf06d70f1f9607
+function | audit.append(p_chain text, p_table text, p_key text, p_digest text) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=8e121bc821f9787cad437db346329b9af3901450c921d03832ebdac3d3b0837f
+function | audit.catalog_digest() | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=3b3d0ff5e672c6eaee5007eb6d40743617896b5a4a00694376d2382a484a7b18
+function | audit.catalog_items() | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=7d6d995586d539bcabab2cc52aae301b037e176021d31e13de50e134663545eb
+function | audit.chain_findings(p_chain text, p_manifest jsonb) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=067c6a9765178bd7a2abd681f857a8a60d4080291eefc2c02f6966335c6f1bd5
+function | audit.check_chain_internal(p_chain text) | kind=f owner=lab_owner acl=lab_app:EXECUTE:f:lab_owner,lab_owner:EXECUTE:f:lab_owner definition_sha256=ca5ddf2265b69b0ad553fe85064f20588e7b6e643526b2ee5d18b2cc213f2595
+function | audit.current_row_digest(p_table text, p_key text) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=384eb2239303b48e9fc533411c949751b39f2c8c9cb90b1705d30b579e6df4fe
+function | audit.identity_chain() | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=951d5d538f33fedac3bf0b7ad66310ab04de553b16cc806441915166dc2b94ae
+function | audit.internal_outcome(p_chain text) | kind=f owner=lab_owner acl=lab_app:EXECUTE:f:lab_owner,lab_owner:EXECUTE:f:lab_owner definition_sha256=783ba68065ff76315afc177691f2d1f2df2e782cc47134d35250f809d6c63a6f
+function | audit.is_count(j jsonb) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=1e4e41852c756de28b12240aa27ea1168eead13d8097b05c166de29631cd102a
+function | audit.is_sha256(j jsonb) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=200d71df123bae8ac5b57eb5b0060b62d9b1dabc3f06cbebea7e3ba1fefab5b0
+function | audit.manifest() | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=30f98f2489bccfecd626d3c38895583a47c4f809f778b906e82e12975e7ef436
+function | audit.manifest_problem(m jsonb) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=d102fb6d16479d153fa6e2952dc89632a4134ea66e4274a2da6bcdd461657337
+function | audit.manifest_tables() | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=ef48047baaba065ceb6ccd4770ba0ff46c39562a939e831a0782e81ddb1f27af
+function | audit.migration_login_role() | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=cb0b4aef85eba7406d03c9ad0bddc57c646984a2f785d8c2d090af6522fe30f9
+function | audit.outcome_of(p_outcomes text[]) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=cad504ace37186ca529fa1c39e8e97045054e00c2b99f425b47411dbf41e3588
+function | audit.reference_digest(p_table text) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=93b278a446891ef482c719c4ffc72142b685b48c283930905ae87a9dfad97c24
+function | audit.reference_tables() | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=9c8cded6833a48f4c48887e08ee389d4ca0d553f6f8c00b2b44961d578440d70
+function | audit.snapshot_text(p_lot text, p_upto_seq bigint) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=5cef76513623fa23ce08c6ca73b5f4ab024b8b27a3d15c6117fcf62dc9234fab
+function | audit.table_count(p_table text) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=c08201a41e440d2baf8a9b84d28f219b75946096db53afc086ebd715754dbc13
+function | audit.verify_all(p_manifest jsonb) | kind=f owner=lab_owner acl=lab_app:EXECUTE:f:lab_owner,lab_owner:EXECUTE:f:lab_owner definition_sha256=67b4b643126964b003b41a4d4cf92f274bf7f0223612355480e82ae9773aff54
+function | audit.verify_chain(p_chain text, p_manifest jsonb) | kind=f owner=lab_owner acl=lab_app:EXECUTE:f:lab_owner,lab_owner:EXECUTE:f:lab_owner definition_sha256=e6a1c6c9c4376a6a16d3f2f19140180f7bcf7bb336a5054f42d554d29d2c3ac8
+function | audit.verify_outcome(p_chain text, p_manifest jsonb) | kind=f owner=lab_owner acl=lab_app:EXECUTE:f:lab_owner,lab_owner:EXECUTE:f:lab_owner definition_sha256=6a0fdb23d1bb40f570921ff6c074f2850e1da1074d08f5b887deed4a5323709c
+function | batch.authenticate(p_user text, p_password text) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=75da47d69542c9b21c02b6ab43f795abd682315bc858e17f32b85c5ffdd7132e
+function | batch.correct_entry(p_user text, p_password text, p_entry bigint, p_value_text text, p_value_num numeric, p_unit text, p_duration interval, p_reason text) | kind=f owner=lab_owner acl=lab_app:EXECUTE:f:lab_owner,lab_owner:EXECUTE:f:lab_owner definition_sha256=b472fcbdf970759be32581a87bde0d8304d75dcf802715faef81fbcf9d3cc397
+function | batch.entry_digest(p_entry bigint) | kind=f owner=lab_owner acl=lab_app:EXECUTE:f:lab_owner,lab_owner:EXECUTE:f:lab_owner definition_sha256=3ddf040a4ba3eeecb220ecbd8ee83cb435253e66186054a0f5d1665a2e3ee11c
+function | batch.export_lot(p_lot text) | kind=f owner=lab_owner acl=lab_app:EXECUTE:f:lab_owner,lab_owner:EXECUTE:f:lab_owner definition_sha256=a3a27bb214d84ed32610ab1408ff82a6ffa00b659f23e5a19c9efba8a46b9653
+function | batch.fmt_interval(i interval) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=9320e534c5ec2f12394b5fcd8a0db771a96611527532df1a6bf943e099d86db8
+function | batch.is_superseded(p_entry bigint) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=dfbdc6c5cd5cb5ff629b85fe2ca0130887d57c4fd4a4fb7d72010b3b8d5c1dd4
+function | batch.lock_lot(p_lot text) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=2905d027fcad4c5f8baecf224aee23eadb9d9a46dae23c0c435328eeb82623cb
+function | batch.lot_decided(p_lot text) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=a3dc675ecb327f4946a8fbeecc23d63fdf2e71524db9aa7a0749105ae0d48684
+function | batch.lot_digest(p_lot text) | kind=f owner=lab_owner acl=lab_app:EXECUTE:f:lab_owner,lab_owner:EXECUTE:f:lab_owner definition_sha256=e5e6123b3ac1c5a59ee50f453ce8591c6d97140c6283133284375dec705e2075
+function | batch.lot_status(p_lot text) | kind=f owner=lab_owner acl=lab_app:EXECUTE:f:lab_owner,lab_owner:EXECUTE:f:lab_owner definition_sha256=57780a59f9f4f014d3decb382dac47d8f731cb86d83850d2397be5f67ef15706
+function | batch.open_lot(p_user text, p_password text, p_lot text, p_product text, p_master_record text) | kind=f owner=lab_owner acl=lab_app:EXECUTE:f:lab_owner,lab_owner:EXECUTE:f:lab_owner definition_sha256=12c2695d9253ae0638c157e3fc227a64ee65d7c193476ebdf5feab0940c17453
+function | batch.q(t text) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=9d2414a291b58859db75828451d40e13b1bca8167afe1bf78bab308899bd63b9
+function | batch.record_entry(p_user text, p_password text, p_lot text, p_step text, p_field text, p_value_text text, p_value_num numeric, p_unit text, p_duration interval) | kind=f owner=lab_owner acl=lab_app:EXECUTE:f:lab_owner,lab_owner:EXECUTE:f:lab_owner definition_sha256=b1180c4c3db6500f9174cd61c5a7b7ba03478a0202ff7d192f94b621f9679c31
+function | batch.review_covers_current(p_lot text) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=452e2143f07eac409dc49dac16100d07d8d248e21e97aa76ffae58f06eac9d7f
+function | batch.sign_entry(p_user text, p_password text, p_entry bigint, p_expected_digest text) | kind=f owner=lab_owner acl=lab_app:EXECUTE:f:lab_owner,lab_owner:EXECUTE:f:lab_owner definition_sha256=08d7bf65e14870a15a9938958a656a505c93949dc9e1da8db140d1ada3a2d245
+function | batch.sign_lot(p_user text, p_password text, p_lot text, p_meaning text, p_expected_digest text) | kind=f owner=lab_owner acl=lab_app:EXECUTE:f:lab_owner,lab_owner:EXECUTE:f:lab_owner definition_sha256=c20f2e9c8d76e490fa8acf1036f8eeadc429cd0fe9d1013d5fac4cd3b478acc2
+function | batch.tg_append_only() | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=ea9f89d5b7634c21aacf391d39f613cb836489fb678d7d547c4e4f47b4188819
+function | batch.tg_audit() | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=7289c54ca7ad54999117922f52d1b3d3d251d4e6843097e9259d52b9f559c35b
+function | batch.tg_guard() | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=ffe5ffc482728548194af0a7c61ea3ee2ecab35d40e30541f3a92f8e01c25e5b
+function | batch.tg_identity_audit() | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=108a9d04b07c2cae7980acf13844478b1196b9a7eb1d885844df55304d98090f
+function | batch.tg_stamp() | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=80915f456ce48388f2e3f6206aefe5fdb1188e8652b408beadf95cdac14c1980
+function | canon.sha256_hex(t text) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=273113c9cb055d7a118ed714adacb22a1995649bf92f93764b50ec7a0bf821ad
+function | canon.v1_bool(b boolean) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=7f3e1f8d8ba481accf18bda4d1bc249164ec1d5d71f31d534c45325bee4f1458
+function | canon.v1_credential(c batch.credential) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=f1b532eef84205abb7b7791f08d9f9c9dc9643b04100213d14ea0c5b495b549f
+function | canon.v1_entry(e batch.entry) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=18ca9d94c9c8ad98257dfd605abd66d9c87d98179487805c7b06e05b87a9e4a4
+function | canon.v1_event(p_chain text, p_seq bigint, p_table text, p_key text, p_digest text, p_prev text, p_at timestamp with time zone, p_session text) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=9174f75df15eca53422c5211bcd9542c8c2afe74c84d259134ab1c73d64009a9
+function | canon.v1_int(i bigint) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=fd5bf2c2908647f093e900fe3fd4d92ef963ee49362f0deb6d318f02a1d58336
+function | canon.v1_interval(i interval) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=4e66957fc3ec9bd8683b029b1cac66959f51e64dbe54df3ffedcbfc65500769e
+function | canon.v1_lot(l batch.lot) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=a880714fc4b677c8cd9e22e4f4eff80ccef7de8c2b3bef8d3b3bffaa5c1edd1e
+function | canon.v1_num(n numeric) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=0f82c90b7a30f955770cbc450b10d4e3675661cc865c8ef4af466df7ede2db06
+function | canon.v1_person(p batch.person) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=3d5b16468de4de6d83575cabba54108a424b0468a6573ab45172d362f75e1cea
+function | canon.v1_schema_migration(m ops.schema_migration) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=1eeef4f9cdb7e76051c8497a5ced805cfc374c859773d76be1bd4195d5a82d74
+function | canon.v1_signature(s batch.signature) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=c4e55b5453d76e830e40c60848a3a61ea557761639022dd4c1b17b2e7ee6d3cb
+function | canon.v1_text(t text) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=07b72a4a5b29ae5460d996a50400b2be95d383b1533fbb60d9a50eb6a4c3d6de
+function | canon.v1_ts(ts timestamp with time zone) | kind=f owner=lab_owner acl=lab_owner:EXECUTE:f:lab_owner definition_sha256=d1cf9c7f7839441a057954f6b4c3e08dec3c018e91d5b13e821fe933d2b8d83e
+function | ext.armor(bytea) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=72916ba5859dc51a2192c0d1ef8a9ca79131ba33a9ce39d1b2bd5a7778466523
+function | ext.armor(bytea, text[], text[]) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=c2be6f1ebdc224d969cd8c1c1816a6c5041268aac7d6d4d48e6fd8df9eea61bd
+function | ext.crypt(text, text) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=a4e14da36d1b7048508860602fb28d1503a34ff46776bfff84c63217a26125b7
+function | ext.dearmor(text) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=5a5873044494709b1188c7b28c3955fd9509a2b4aa9be889234de2881b0f6e9a
+function | ext.decrypt(bytea, bytea, text) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=bf6cf572c19fa2534c8bdae57b37934c3109b1867052d164e7f8a909a07caea0
+function | ext.decrypt_iv(bytea, bytea, bytea, text) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=d4078560626cdfbc849318528af89a271217211c2a2a41f2a41b69e0f028ef09
+function | ext.digest(bytea, text) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=10481ebba301e053dd9e168368f822aa20f580cee81c5da8588f0c8b5dfd6d1f
+function | ext.digest(text, text) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=fa36fa362bc0790106cd482ddcc0aeb67e05f334996d07af7f775d68646e0aa3
+function | ext.encrypt(bytea, bytea, text) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=81b914bcb6afc55419256d64f0689b32ca3fcb30048bb2e58811d9ed6fa532b5
+function | ext.encrypt_iv(bytea, bytea, bytea, text) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=6b8b2e5b445a32e54a3139c50d3e157db91ab092a5fe3226cf58557a49615c1b
+function | ext.gen_random_bytes(integer) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=ab5358b8d1be946a799cbd987bfd3b8343ea28e8a1e1c21cb121826262cb3308
+function | ext.gen_random_uuid() | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=050174a60cd9e88b652de835fa90e67fb1cfe462fc860dc9118632f5fa1b20cd
+function | ext.gen_salt(text) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=0fa06a7c43ba5ee509d5ebe82591a6d23d695794572f8668edf163c32ffeda30
+function | ext.gen_salt(text, integer) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=35e887dfdabfc8dc380ec1c61080b438b15a78f8f10466f84f5f8b2d2bcbb859
+function | ext.hmac(bytea, bytea, text) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=c7755a00af8b5c6ce58d30954e4cd8348ddb0c324bfaa62091301e361dbc607e
+function | ext.hmac(text, text, text) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=b342caf3fcc998427ba3f4b7114981b7602aee9653ed2c381e57c9097fabcb93
+function | ext.pgp_armor_headers(text, OUT key text, OUT value text) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=3d8608806d6586422ad50ac9291864336b0938d9b018a8a45cf78fa257c33b87
+function | ext.pgp_key_id(bytea) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=f05fad1e6cc3766de2c15e007234113242eddc16f7414686bca3ee23750170ff
+function | ext.pgp_pub_decrypt(bytea, bytea) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=613451ec68cccc132005bc81de284269eda4f2fef78ce9825926f8ce98067f5b
+function | ext.pgp_pub_decrypt(bytea, bytea, text) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=6e8e1c07d26e7d3bfd044deaca32f2761c82299c09b6c6d3f4b4211bc5180d2d
+function | ext.pgp_pub_decrypt(bytea, bytea, text, text) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=e88734eb9cc6edee3ef3a3cf8cd1784d659d54d371104b3d75e836a6945a429b
+function | ext.pgp_pub_decrypt_bytea(bytea, bytea) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=88a0e5d32856f6e21320ce44328c03abb1dd9c32719aea5758084a30c326aeb4
+function | ext.pgp_pub_decrypt_bytea(bytea, bytea, text) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=9e65bf04779962be519ba4de6d6275ea2717f81236b4cffec132cd7899e219b6
+function | ext.pgp_pub_decrypt_bytea(bytea, bytea, text, text) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=e4663b44dfc8dc0ec9abf085b7f34674e43e0683fa0eebe7bcfa2285eb4cfe10
+function | ext.pgp_pub_encrypt(text, bytea) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=91795651ae150da3b372d6ffe3ba0cc6ae42837a754aeb2b68504eb3035793ca
+function | ext.pgp_pub_encrypt(text, bytea, text) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=3e95fe563cc7b665f8e1ff4ba8880d8e4cbcc3c62d2077cb3703df7c07815f7c
+function | ext.pgp_pub_encrypt_bytea(bytea, bytea) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=299578115b77fd89433a55b26e4b85b542a0f7131461f60125b9160140030c5a
+function | ext.pgp_pub_encrypt_bytea(bytea, bytea, text) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=6538f1f1ce00db7320da02257db6e8535089747cd998acd8c70837c966d0b21f
+function | ext.pgp_sym_decrypt(bytea, text) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=13e7965f7b2a90a7637c5fc4b399e86a647c68830bd338646d2201fb6c69ee26
+function | ext.pgp_sym_decrypt(bytea, text, text) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=eda9c4e55671e1f8241988f3f2d76b51ce0e8a8002e6158a0e4b5168c0f519ad
+function | ext.pgp_sym_decrypt_bytea(bytea, text) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=9ec99588756a2d80db191d0555e8c0b5aa4aa19f5066b985b8e20db47c0a3564
+function | ext.pgp_sym_decrypt_bytea(bytea, text, text) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=40a2796c990506945fca5a6acf4069ab9147e40ac8801b641dbc31399330455e
+function | ext.pgp_sym_encrypt(text, text) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=12bc2d86bc92d8bf47118d7eb0b4abe523c13e887d08efe1784ccd3050e2c6e6
+function | ext.pgp_sym_encrypt(text, text, text) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=ef487ac6bee80f0aa23d4b03fd3034ae9c9a6fa63baed79356748a88f4ef27ac
+function | ext.pgp_sym_encrypt_bytea(bytea, text) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=db0ff313bf6a56d4e22cc2d533265e055482516bf9f93dc769415fb730a89b94
+function | ext.pgp_sym_encrypt_bytea(bytea, text, text) | kind=f owner=bootstrap superuser acl=PUBLIC:EXECUTE:f:bootstrap superuser,bootstrap superuser:EXECUTE:f:bootstrap superuser definition_sha256=a5f443294212d6fc134379bcbbf29006b4e96bf9db21d6d72c3d92033181abc5
+index | audit.chain_head_pkey | CREATE UNIQUE INDEX chain_head_pkey ON audit.chain_head USING btree (chain_id)
+index | audit.event_chain_id_chain_seq_key | CREATE UNIQUE INDEX event_chain_id_chain_seq_key ON audit.event USING btree (chain_id, chain_seq)
+index | audit.event_pkey | CREATE UNIQUE INDEX event_pkey ON audit.event USING btree (event_id)
+index | audit.event_row_once | CREATE UNIQUE INDEX event_row_once ON audit.event USING btree (row_table, row_key) WHERE (chain_id <> 'identities'::text)
+index | batch.credential_pkey | CREATE UNIQUE INDEX credential_pkey ON batch.credential USING btree (user_id)
+index | batch.entry_lot | CREATE INDEX entry_lot ON batch.entry USING btree (lot_id)
+index | batch.entry_pkey | CREATE UNIQUE INDEX entry_pkey ON batch.entry USING btree (entry_id)
+index | batch.entry_superseded_once | CREATE UNIQUE INDEX entry_superseded_once ON batch.entry USING btree (supersedes_entry_id) WHERE (supersedes_entry_id IS NOT NULL)
+index | batch.lot_pkey | CREATE UNIQUE INDEX lot_pkey ON batch.lot USING btree (lot_id)
+index | batch.one_release_decision | CREATE UNIQUE INDEX one_release_decision ON batch.signature USING btree (lot_id) WHERE (meaning = ANY (ARRAY['approved for release'::text, 'rejected'::text]))
+index | batch.person_pkey | CREATE UNIQUE INDEX person_pkey ON batch.person USING btree (person_id)
+index | batch.signature_lot | CREATE INDEX signature_lot ON batch.signature USING btree (lot_id)
+index | batch.signature_pkey | CREATE UNIQUE INDEX signature_pkey ON batch.signature USING btree (signature_id)
+index | ops.schema_migration_pkey | CREATE UNIQUE INDEX schema_migration_pkey ON ops.schema_migration USING btree (version)
+relation | audit.chain_head | kind=r owner=lab_owner acl=lab_owner:DELETE:f:lab_owner,lab_owner:INSERT:f:lab_owner,lab_owner:REFERENCES:f:lab_owner,lab_owner:SELECT:f:lab_owner,lab_owner:TRIGGER:f:lab_owner,lab_owner:TRUNCATE:f:lab_owner,lab_owner:UPDATE:f:lab_owner rls=f force_rls=f
+relation | audit.chain_head_pkey | kind=i owner=lab_owner acl=lab_owner:DELETE:f:lab_owner,lab_owner:INSERT:f:lab_owner,lab_owner:REFERENCES:f:lab_owner,lab_owner:SELECT:f:lab_owner,lab_owner:TRIGGER:f:lab_owner,lab_owner:TRUNCATE:f:lab_owner,lab_owner:UPDATE:f:lab_owner rls=f force_rls=f
+relation | audit.event | kind=r owner=lab_owner acl=lab_app:SELECT:f:lab_owner,lab_owner:DELETE:f:lab_owner,lab_owner:INSERT:f:lab_owner,lab_owner:REFERENCES:f:lab_owner,lab_owner:SELECT:f:lab_owner,lab_owner:TRIGGER:f:lab_owner,lab_owner:TRUNCATE:f:lab_owner,lab_owner:UPDATE:f:lab_owner rls=f force_rls=f
+relation | audit.event_chain_id_chain_seq_key | kind=i owner=lab_owner acl=lab_owner:DELETE:f:lab_owner,lab_owner:INSERT:f:lab_owner,lab_owner:REFERENCES:f:lab_owner,lab_owner:SELECT:f:lab_owner,lab_owner:TRIGGER:f:lab_owner,lab_owner:TRUNCATE:f:lab_owner,lab_owner:UPDATE:f:lab_owner rls=f force_rls=f
+relation | audit.event_event_id_seq | kind=S owner=lab_owner acl=lab_owner:SELECT:f:lab_owner,lab_owner:UPDATE:f:lab_owner,lab_owner:USAGE:f:lab_owner rls=f force_rls=f
+relation | audit.event_pkey | kind=i owner=lab_owner acl=lab_owner:DELETE:f:lab_owner,lab_owner:INSERT:f:lab_owner,lab_owner:REFERENCES:f:lab_owner,lab_owner:SELECT:f:lab_owner,lab_owner:TRIGGER:f:lab_owner,lab_owner:TRUNCATE:f:lab_owner,lab_owner:UPDATE:f:lab_owner rls=f force_rls=f
+relation | audit.event_row_once | kind=i owner=lab_owner acl=lab_owner:DELETE:f:lab_owner,lab_owner:INSERT:f:lab_owner,lab_owner:REFERENCES:f:lab_owner,lab_owner:SELECT:f:lab_owner,lab_owner:TRIGGER:f:lab_owner,lab_owner:TRUNCATE:f:lab_owner,lab_owner:UPDATE:f:lab_owner rls=f force_rls=f
+relation | batch.credential | kind=r owner=lab_owner acl=lab_owner:DELETE:f:lab_owner,lab_owner:INSERT:f:lab_owner,lab_owner:REFERENCES:f:lab_owner,lab_owner:SELECT:f:lab_owner,lab_owner:TRIGGER:f:lab_owner,lab_owner:TRUNCATE:f:lab_owner,lab_owner:UPDATE:f:lab_owner rls=f force_rls=f
+relation | batch.credential_pkey | kind=i owner=lab_owner acl=lab_owner:DELETE:f:lab_owner,lab_owner:INSERT:f:lab_owner,lab_owner:REFERENCES:f:lab_owner,lab_owner:SELECT:f:lab_owner,lab_owner:TRIGGER:f:lab_owner,lab_owner:TRUNCATE:f:lab_owner,lab_owner:UPDATE:f:lab_owner rls=f force_rls=f
+relation | batch.entry | kind=r owner=lab_owner acl=lab_app:SELECT:f:lab_owner,lab_owner:DELETE:f:lab_owner,lab_owner:INSERT:f:lab_owner,lab_owner:REFERENCES:f:lab_owner,lab_owner:SELECT:f:lab_owner,lab_owner:TRIGGER:f:lab_owner,lab_owner:TRUNCATE:f:lab_owner,lab_owner:UPDATE:f:lab_owner rls=f force_rls=f
+relation | batch.entry_entry_id_seq | kind=S owner=lab_owner acl=lab_owner:SELECT:f:lab_owner,lab_owner:UPDATE:f:lab_owner,lab_owner:USAGE:f:lab_owner rls=f force_rls=f
+relation | batch.entry_lot | kind=i owner=lab_owner acl=lab_owner:DELETE:f:lab_owner,lab_owner:INSERT:f:lab_owner,lab_owner:REFERENCES:f:lab_owner,lab_owner:SELECT:f:lab_owner,lab_owner:TRIGGER:f:lab_owner,lab_owner:TRUNCATE:f:lab_owner,lab_owner:UPDATE:f:lab_owner rls=f force_rls=f
+relation | batch.entry_pkey | kind=i owner=lab_owner acl=lab_owner:DELETE:f:lab_owner,lab_owner:INSERT:f:lab_owner,lab_owner:REFERENCES:f:lab_owner,lab_owner:SELECT:f:lab_owner,lab_owner:TRIGGER:f:lab_owner,lab_owner:TRUNCATE:f:lab_owner,lab_owner:UPDATE:f:lab_owner rls=f force_rls=f
+relation | batch.entry_superseded_once | kind=i owner=lab_owner acl=lab_owner:DELETE:f:lab_owner,lab_owner:INSERT:f:lab_owner,lab_owner:REFERENCES:f:lab_owner,lab_owner:SELECT:f:lab_owner,lab_owner:TRIGGER:f:lab_owner,lab_owner:TRUNCATE:f:lab_owner,lab_owner:UPDATE:f:lab_owner rls=f force_rls=f
+relation | batch.lot | kind=r owner=lab_owner acl=lab_app:SELECT:f:lab_owner,lab_owner:DELETE:f:lab_owner,lab_owner:INSERT:f:lab_owner,lab_owner:REFERENCES:f:lab_owner,lab_owner:SELECT:f:lab_owner,lab_owner:TRIGGER:f:lab_owner,lab_owner:TRUNCATE:f:lab_owner,lab_owner:UPDATE:f:lab_owner rls=f force_rls=f
+relation | batch.lot_pkey | kind=i owner=lab_owner acl=lab_owner:DELETE:f:lab_owner,lab_owner:INSERT:f:lab_owner,lab_owner:REFERENCES:f:lab_owner,lab_owner:SELECT:f:lab_owner,lab_owner:TRIGGER:f:lab_owner,lab_owner:TRUNCATE:f:lab_owner,lab_owner:UPDATE:f:lab_owner rls=f force_rls=f
+relation | batch.one_release_decision | kind=i owner=lab_owner acl=lab_owner:DELETE:f:lab_owner,lab_owner:INSERT:f:lab_owner,lab_owner:REFERENCES:f:lab_owner,lab_owner:SELECT:f:lab_owner,lab_owner:TRIGGER:f:lab_owner,lab_owner:TRUNCATE:f:lab_owner,lab_owner:UPDATE:f:lab_owner rls=f force_rls=f
+relation | batch.person | kind=r owner=lab_owner acl=lab_app:SELECT:f:lab_owner,lab_owner:DELETE:f:lab_owner,lab_owner:INSERT:f:lab_owner,lab_owner:REFERENCES:f:lab_owner,lab_owner:SELECT:f:lab_owner,lab_owner:TRIGGER:f:lab_owner,lab_owner:TRUNCATE:f:lab_owner,lab_owner:UPDATE:f:lab_owner rls=f force_rls=f
+relation | batch.person_pkey | kind=i owner=lab_owner acl=lab_owner:DELETE:f:lab_owner,lab_owner:INSERT:f:lab_owner,lab_owner:REFERENCES:f:lab_owner,lab_owner:SELECT:f:lab_owner,lab_owner:TRIGGER:f:lab_owner,lab_owner:TRUNCATE:f:lab_owner,lab_owner:UPDATE:f:lab_owner rls=f force_rls=f
+relation | batch.signature | kind=r owner=lab_owner acl=lab_app:SELECT:f:lab_owner,lab_owner:DELETE:f:lab_owner,lab_owner:INSERT:f:lab_owner,lab_owner:REFERENCES:f:lab_owner,lab_owner:SELECT:f:lab_owner,lab_owner:TRIGGER:f:lab_owner,lab_owner:TRUNCATE:f:lab_owner,lab_owner:UPDATE:f:lab_owner rls=f force_rls=f
+relation | batch.signature_lot | kind=i owner=lab_owner acl=lab_owner:DELETE:f:lab_owner,lab_owner:INSERT:f:lab_owner,lab_owner:REFERENCES:f:lab_owner,lab_owner:SELECT:f:lab_owner,lab_owner:TRIGGER:f:lab_owner,lab_owner:TRUNCATE:f:lab_owner,lab_owner:UPDATE:f:lab_owner rls=f force_rls=f
+relation | batch.signature_pkey | kind=i owner=lab_owner acl=lab_owner:DELETE:f:lab_owner,lab_owner:INSERT:f:lab_owner,lab_owner:REFERENCES:f:lab_owner,lab_owner:SELECT:f:lab_owner,lab_owner:TRIGGER:f:lab_owner,lab_owner:TRUNCATE:f:lab_owner,lab_owner:UPDATE:f:lab_owner rls=f force_rls=f
+relation | batch.signature_signature_id_seq | kind=S owner=lab_owner acl=lab_owner:SELECT:f:lab_owner,lab_owner:UPDATE:f:lab_owner,lab_owner:USAGE:f:lab_owner rls=f force_rls=f
+relation | ops.schema_migration | kind=r owner=lab_owner acl=lab_owner:DELETE:f:lab_owner,lab_owner:INSERT:f:lab_owner,lab_owner:REFERENCES:f:lab_owner,lab_owner:SELECT:f:lab_owner,lab_owner:TRIGGER:f:lab_owner,lab_owner:TRUNCATE:f:lab_owner,lab_owner:UPDATE:f:lab_owner rls=f force_rls=f
+relation | ops.schema_migration_pkey | kind=i owner=lab_owner acl=lab_owner:DELETE:f:lab_owner,lab_owner:INSERT:f:lab_owner,lab_owner:REFERENCES:f:lab_owner,lab_owner:SELECT:f:lab_owner,lab_owner:TRIGGER:f:lab_owner,lab_owner:TRUNCATE:f:lab_owner,lab_owner:UPDATE:f:lab_owner rls=f force_rls=f
+schema | audit | owner=lab_owner acl=lab_app:USAGE:f:lab_owner,lab_owner:CREATE:f:lab_owner,lab_owner:USAGE:f:lab_owner
+schema | batch | owner=lab_owner acl=lab_app:USAGE:f:lab_owner,lab_owner:CREATE:f:lab_owner,lab_owner:USAGE:f:lab_owner
+schema | canon | owner=lab_owner acl=lab_owner:CREATE:f:lab_owner,lab_owner:USAGE:f:lab_owner
+schema | ext | owner=lab_owner acl=lab_owner:CREATE:f:lab_owner,lab_owner:USAGE:f:lab_owner
+schema | ops | owner=lab_owner acl=lab_owner:CREATE:f:lab_owner,lab_owner:USAGE:f:lab_owner
+schema | public | owner=pg_database_owner acl=pg_database_owner:CREATE:f:pg_database_owner,pg_database_owner:USAGE:f:pg_database_owner
+trigger | audit.chain_head.chain_head_guard | enabled=O CREATE TRIGGER chain_head_guard BEFORE INSERT OR UPDATE ON audit.chain_head FOR EACH ROW EXECUTE FUNCTION batch.tg_guard()
+trigger | audit.chain_head.chain_head_no_delete | enabled=O CREATE TRIGGER chain_head_no_delete BEFORE DELETE ON audit.chain_head FOR EACH ROW EXECUTE FUNCTION batch.tg_append_only()
+trigger | audit.chain_head.chain_head_no_truncate | enabled=O CREATE TRIGGER chain_head_no_truncate BEFORE TRUNCATE ON audit.chain_head FOR EACH STATEMENT EXECUTE FUNCTION batch.tg_append_only()
+trigger | audit.event.event_append_only | enabled=O CREATE TRIGGER event_append_only BEFORE DELETE OR UPDATE ON audit.event FOR EACH ROW EXECUTE FUNCTION batch.tg_append_only()
+trigger | audit.event.event_guard | enabled=O CREATE TRIGGER event_guard BEFORE INSERT ON audit.event FOR EACH ROW EXECUTE FUNCTION batch.tg_guard()
+trigger | audit.event.event_no_truncate | enabled=O CREATE TRIGGER event_no_truncate BEFORE TRUNCATE ON audit.event FOR EACH STATEMENT EXECUTE FUNCTION batch.tg_append_only()
+trigger | batch.credential.credential_identity_audit | enabled=O CREATE TRIGGER credential_identity_audit AFTER INSERT OR UPDATE ON batch.credential FOR EACH ROW EXECUTE FUNCTION batch.tg_identity_audit()
+trigger | batch.credential.credential_no_delete | enabled=O CREATE TRIGGER credential_no_delete BEFORE DELETE ON batch.credential FOR EACH ROW EXECUTE FUNCTION batch.tg_append_only()
+trigger | batch.credential.credential_no_truncate | enabled=O CREATE TRIGGER credential_no_truncate BEFORE TRUNCATE ON batch.credential FOR EACH STATEMENT EXECUTE FUNCTION batch.tg_append_only()
+trigger | batch.entry.entry_append_only | enabled=O CREATE TRIGGER entry_append_only BEFORE DELETE OR UPDATE ON batch.entry FOR EACH ROW EXECUTE FUNCTION batch.tg_append_only()
+trigger | batch.entry.entry_audit | enabled=O CREATE TRIGGER entry_audit AFTER INSERT ON batch.entry FOR EACH ROW EXECUTE FUNCTION batch.tg_audit()
+trigger | batch.entry.entry_guard | enabled=O CREATE TRIGGER entry_guard BEFORE INSERT ON batch.entry FOR EACH ROW EXECUTE FUNCTION batch.tg_guard()
+trigger | batch.entry.entry_no_truncate | enabled=O CREATE TRIGGER entry_no_truncate BEFORE TRUNCATE ON batch.entry FOR EACH STATEMENT EXECUTE FUNCTION batch.tg_append_only()
+trigger | batch.entry.entry_stamp | enabled=O CREATE TRIGGER entry_stamp BEFORE INSERT ON batch.entry FOR EACH ROW EXECUTE FUNCTION batch.tg_stamp()
+trigger | batch.lot.lot_append_only | enabled=O CREATE TRIGGER lot_append_only BEFORE DELETE OR UPDATE ON batch.lot FOR EACH ROW EXECUTE FUNCTION batch.tg_append_only()
+trigger | batch.lot.lot_audit | enabled=O CREATE TRIGGER lot_audit AFTER INSERT ON batch.lot FOR EACH ROW EXECUTE FUNCTION batch.tg_audit()
+trigger | batch.lot.lot_guard | enabled=O CREATE TRIGGER lot_guard BEFORE INSERT ON batch.lot FOR EACH ROW EXECUTE FUNCTION batch.tg_guard()
+trigger | batch.lot.lot_no_truncate | enabled=O CREATE TRIGGER lot_no_truncate BEFORE TRUNCATE ON batch.lot FOR EACH STATEMENT EXECUTE FUNCTION batch.tg_append_only()
+trigger | batch.lot.lot_stamp | enabled=O CREATE TRIGGER lot_stamp BEFORE INSERT ON batch.lot FOR EACH ROW EXECUTE FUNCTION batch.tg_stamp()
+trigger | batch.person.person_append_only | enabled=O CREATE TRIGGER person_append_only BEFORE DELETE OR UPDATE ON batch.person FOR EACH ROW EXECUTE FUNCTION batch.tg_append_only()
+trigger | batch.person.person_identity_audit | enabled=O CREATE TRIGGER person_identity_audit AFTER INSERT ON batch.person FOR EACH ROW EXECUTE FUNCTION batch.tg_identity_audit()
+trigger | batch.person.person_no_truncate | enabled=O CREATE TRIGGER person_no_truncate BEFORE TRUNCATE ON batch.person FOR EACH STATEMENT EXECUTE FUNCTION batch.tg_append_only()
+trigger | batch.signature.signature_append_only | enabled=O CREATE TRIGGER signature_append_only BEFORE DELETE OR UPDATE ON batch.signature FOR EACH ROW EXECUTE FUNCTION batch.tg_append_only()
+trigger | batch.signature.signature_audit | enabled=O CREATE TRIGGER signature_audit AFTER INSERT ON batch.signature FOR EACH ROW EXECUTE FUNCTION batch.tg_audit()
+trigger | batch.signature.signature_guard | enabled=O CREATE TRIGGER signature_guard BEFORE INSERT ON batch.signature FOR EACH ROW EXECUTE FUNCTION batch.tg_guard()
+trigger | batch.signature.signature_no_truncate | enabled=O CREATE TRIGGER signature_no_truncate BEFORE TRUNCATE ON batch.signature FOR EACH STATEMENT EXECUTE FUNCTION batch.tg_append_only()
+trigger | batch.signature.signature_stamp | enabled=O CREATE TRIGGER signature_stamp BEFORE INSERT ON batch.signature FOR EACH ROW EXECUTE FUNCTION batch.tg_stamp()
+trigger | ops.schema_migration.migration_append_only | enabled=O CREATE TRIGGER migration_append_only BEFORE DELETE OR UPDATE ON ops.schema_migration FOR EACH ROW EXECUTE FUNCTION batch.tg_append_only()
+trigger | ops.schema_migration.migration_no_truncate | enabled=O CREATE TRIGGER migration_no_truncate BEFORE TRUNCATE ON ops.schema_migration FOR EACH STATEMENT EXECUTE FUNCTION batch.tg_append_only()
+type | audit._chain_head | type=b
+type | audit._event | type=b
+type | batch._credential | type=b
+type | batch._entry | type=b
+type | batch._lot | type=b
+type | batch._person | type=b
+type | batch._signature | type=b
+type | ops._schema_migration | type=b

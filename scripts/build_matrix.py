@@ -9,7 +9,8 @@ Each tested or simulated requirement declares in requirements.yaml the evidence 
 ("needs": pgtap file, naive reproduction, drill trial IDs). Verdict per requirement:
   PASS        every needed piece of evidence is present and passed
   FAIL        a needed piece of evidence failed
-  INCOMPLETE  a needed piece of evidence is missing, interrupted, or from another commit
+  INCOMPLETE  a needed piece of evidence is missing, interrupted, or from another commit; drill
+              results count only with the environment record of that drill (env.tsv, its commit)
 Exit status 1 unless every tested or simulated requirement is PASS.
 """
 import os
@@ -55,6 +56,9 @@ def main():
                     verdicts.append("PASS"); obtained.append(f"naive run: {len(x['failed'])} red as expected")
                 else:
                     verdicts.append("FAIL"); obtained.append("naive run: not red where expected")
+            if needs.get("drill") and not env.get("commit"):
+                verdicts.append("INCOMPLETE")
+                obtained.append("drill results without the environment record of the drill (env.tsv with its commit)")
             for d in needs.get("drill", []):
                 v = drill.get(d)
                 verdicts.append("PASS" if v == "PASS" else ("INCOMPLETE" if v is None else "FAIL"))

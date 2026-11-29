@@ -2,7 +2,7 @@
 --         with no table write privilege, SECURITY DEFINER functions with a pinned search_path.
 --         Human-readable copies are complete (durations) and unambiguous (free text quoted).
 \i tests/lib/begin.sql
-SELECT plan(14);
+SELECT plan(17);
 SELECT ok(NOT (SELECT rolcanlogin FROM pg_roles WHERE rolname = 'lab_owner'), 'the owner role cannot log in');
 SELECT ok(NOT EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
                        WHERE n.nspname IN ('batch', 'audit', 'canon', 'ops') AND c.relowner <> 'lab_owner'::regrole),
@@ -47,6 +47,11 @@ SELECT batch.export_lot('T15-LOT') AS x \gset
 SELECT ok(:'x' LIKE '%duration 1 day 02:00:00 |%' AND :'x' LIKE '%duration 1 month 00:00:00 |%',
   'the readable copy keeps the days and months of a duration');
 SELECT ok(:'x' LIKE '%duration 00:20:01.500000 |%', 'the readable copy keeps fractions of a second');
+SELECT is(batch.fmt_interval(interval '100 hours'), '100:00:00', 'a duration of 100 hours prints 100:00:00, not 10:00:00');
+SELECT is(batch.fmt_interval(interval '1 day 101:02:03.5'), '1 day 101:02:03.500000',
+  'days, more than 99 hours and a fraction of a second are all kept');
+SELECT is(batch.fmt_interval(interval '2 mons 3 days 1000:00:00.000001'), '2 months 3 days 1000:00:00.000001',
+  'months, days, 1000 hours and one microsecond are all kept');
 SELECT is((SELECT count(*) FROM regexp_split_to_table(:'x', E'\n') l WHERE l LIKE 'signature #%'), 0::bigint,
   'a free-text value that imitates a signature line does not become a line of the copy');
 SELECT ok(position('"ok\nSIGNATURES\nsignature #999 | approved for release' IN :'x') > 0,

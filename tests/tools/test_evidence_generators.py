@@ -15,7 +15,7 @@ from pathlib import Path
 
 SCRIPTS = Path(os.environ.get("LAB_SCRIPTS", Path(__file__).resolve().parents[2] / "scripts"))
 TRIALS = ["D-01", "D-02", "D-03", "D-04", "D-05", "D-06", "D-07", "D-08", "D-09", "D-09-T",
-          "D-10", "D-10-T", "D-11", "D-12", "D-12-T", "D-13"]
+          "D-10", "D-10-T", "D-11", "D-12", "D-12-T", "D-14", "D-14-R", "D-15", "D-13"]
 REQS = textwrap.dedent("""\
     requirements:
       - id: URS-01
@@ -41,7 +41,7 @@ GOOD_TAP = textwrap.dedent("""\
     """)
 ENV = "".join(f"{k}\tx\n" for k in ["started_utc", "finished_utc", "commit", "image", "source_server",
                                     "target_server", "pg_dump", "pg_restore", "dataset", "manifest_sha256",
-                                    "dump_sha256"])
+                                    "dump_sha256", "catalog_reference_sha256"])
 
 
 def results(ids):
@@ -80,6 +80,7 @@ class Case(unittest.TestCase):
 class MatrixTests(Case):
     def test_complete_evidence_passes(self):
         self.write("out/tests/suite.tap", GOOD_TAP)
+        self.write("out/drill/env.tsv", ENV)
         self.write("out/drill/results.tsv", results(["D-01", "D-05", "D-09", "D-09-T"]))
         rc, text = self.matrix()
         self.assertEqual((self.row(text, "URS-01"), self.row(text, "URS-16"), rc), ("PASS", "PASS", 0))
@@ -113,6 +114,15 @@ class MatrixTests(Case):
         self.write("out/drill/results.tsv", "X\tURS-16, URS-19\tanything\t\t\tPASS\n")
         rc, text = self.matrix()
         self.assertNotEqual(self.row(text, "URS-16"), "PASS")
+        self.assertNotEqual(rc, 0)
+
+
+    def test_drill_results_without_environment_are_not_pass(self):
+        # a reviewer's forged results.tsv, every trial PASS, with no env.tsv: 0 "not PASS" before
+        self.write("out/tests/suite.tap", GOOD_TAP)
+        self.write("out/drill/results.tsv", results(["D-01", "D-05", "D-09", "D-09-T"]))
+        rc, text = self.matrix()
+        self.assertEqual(self.row(text, "URS-16"), "INCOMPLETE")
         self.assertNotEqual(rc, 0)
 
 

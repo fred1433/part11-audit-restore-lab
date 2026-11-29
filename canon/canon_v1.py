@@ -2,10 +2,10 @@
 
 A second implementation, independent of the SQL code in db/migrations/: the vectors in
 canon_v1_vectors.json are checked against both, and scripts/verify_external.py uses this one to
-verify a restored copy without running any function that came with the dump.
+recompute digests itself, from values read with PostgreSQL's built-in output functions.
 
 Row values are Python values: text as str or None, integers as int, numeric as the str that
-PostgreSQL prints, timestamps as aware datetime, booleans as bool, intervals as a tuple
+PostgreSQL prints (numeric_out), timestamps as aware datetime, booleans as bool, intervals as a tuple
 (months, days, seconds as Decimal) or None.
 """
 import hashlib
@@ -80,7 +80,8 @@ def signature(r):
         ("target_kind", text(r["target_kind"])), ("target_entry_id", integer(r["target_entry_id"])),
         ("signer_person_id", text(r["signer_person_id"])), ("printed_name", text(r["printed_name"])),
         ("meaning", text(r["meaning"])), ("signed_at", ts(r["signed_at"])),
-        ("signed_digest", text(r["signed_digest"])), ("auth_components", text(r["auth_components"]))])
+        ("signed_digest", text(r["signed_digest"])), ("auth_components", text(r["auth_components"])),
+        ("auth_user_id", text(r["auth_user_id"]))])
 
 
 def event(r):

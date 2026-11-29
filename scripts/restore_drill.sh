@@ -4,13 +4,15 @@
 #   2 writes suspended (application role NOLOGIN); lab-only freeze, see docs/runbook.md section 3
 #   3 manifest (chain heads, counts, reference digests), written outside the database
 #   4 pg_dump; manifest taken again: state unchanged; writes resumed on the source
-#   5 roles recreated on a blank instance, restore
-#   6 verification BEFORE anything is written: external verifier (no code from the dump), then
-#     the in-database verifier
-#   7 readable export, pgTAP on the copy
-#   8 negative controls: a row removed, a value changed with the verifier replaced, the user IDs
-#     and migration ledger removed: each must fail
-#   9 full pgTAP suite on the copy (it writes test data, so it comes last)
+#   5 roles recreated on a blank instance, restore as lab_owner (not a superuser)
+#   6 verification BEFORE anything is written: external verifier (stored values read with built-in
+#     output functions, catalog compared with the repository's), then the in-database verifier
+#   7 readable export, pgTAP on the copy (pgTAP removed again afterwards)
+#   8 negative controls: a row removed, a value changed with the verifier replaced, the same with a
+#     cast that disguises the value, an API function replaced, the user IDs and migration ledger
+#     removed: each must fail; the dump with the cast is also refused by a restore as lab_owner
+#   9 full pgTAP suite on a second restored copy (it writes test data); the first copy is left as
+#     restored, so it still verifies after the drill
 # Writes out/drill/ and the dated report out/drill/restore-drill-report.md.
 source "$(dirname "$0")/lib.sh"
 : "${TARGET_PGHOST:?set TARGET_PGHOST to a blank PostgreSQL 16 instance}"
@@ -28,6 +30,17 @@ envv()   { printf '%s\t%s\n' "$1" "$2" >> "$ENVF"; }
 obs()    { printf '%s\t%s\n' "$1" "$2" >> "$OBS"; }
 verdict() { [[ "$1" == "$2" ]] && echo PASS || echo FAIL; }
 tgt() { PGHOST="$TARGET_PGHOST" PGPORT="$TARGET_PGPORT" PGUSER="$TARGET_PGUSER" PGPASSWORD="$TARGET_PGPASSWORD" "$@"; }
+# tgt_owner: on the target, as the migration login, which then acts as lab_owner (not a superuser).
+tgt_owner() { PGHOST="$TARGET_PGHOST" PGPORT="$TARGET_PGPORT" PGUSER=lab_migrator PGPASSWORD="$LAB_MIGRATOR_PASSWORD" "$@"; }
+# restore_as_owner <db>: blank database on the target, privileges, then pg_restore --role=lab_owner.
+restore_as_owner() {
+  check_db_name "$1"
+  tgt "${PSQL[@]}" -d postgres -c "DROP DATABASE IF EXISTS $1" -c "CREATE DATABASE $1" >/dev/null
+  tgt "${PSQL[@]}" -d "$1" -f db/database.sql
+  tgt_owner pg_restore --exit-on-error --role=lab_owner -d "$1" "$D/lab_drill.dump"
+}
+# has_all <file> <text>...: every text is found in the file.
+has_all() { local f="$1"; shift; for t in "$@"; do grep -qF -- "$t" "$f" || return 1; done; }
 sha() { sha256sum "$1" 2>/dev/null | cut -d' ' -f1 || shasum -a 256 "$1" | cut -d' ' -f1; }
 # verify_indb <tgt|src> <db> <out>: in-database verify_all against the manifest; prints the outcome.
 verify_indb() {
@@ -56,6 +69,7 @@ envv target_server "$(tgt "${PSQL[@]}" -At -d postgres -c 'SELECT version()')"
 envv pg_dump "$(pg_dump --version)"
 envv pg_restore "$(pg_restore --version)"
 envv python "$(python3 --version 2>&1)"
+envv catalog_reference_sha256 "$(sha db/catalog_reference.txt)"
 [[ -n "${GITHUB_RUN_ID:-}" ]] && envv ci_run "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
 
 # 1 ------------------------------------------------------------------------------------------
@@ -113,15 +127,13 @@ record D-04 URS-16 "restore target is a blank instance" "no lab role, no lab dat
 [[ "$blank" == 0 ]] || die "the target is not blank (restart it: docker compose restart blank)"
 step "target: roles recreated explicitly from db/roles.sql (pg_dump does not carry roles), lab_app NOLOGIN"
 tgt "${PSQL[@]}" -d postgres -v app_login=NOLOGIN -f db/roles.sql
-tgt "${PSQL[@]}" -d postgres -c "CREATE DATABASE $SRC_DB"
-tgt "${PSQL[@]}" -d "$SRC_DB" -f db/database.sql
-step "pg_restore into the blank instance"
-tgt pg_restore --exit-on-error -d "$SRC_DB" "$D/lab_drill.dump"
+step "pg_restore into the blank instance, connected as lab_migrator with --role=lab_owner (not a superuser)"
+restore_as_owner "$SRC_DB"
 
 # 6 ------------------------------------------------------------------------------------------
 step "restored records verified against the manifest, before anything is written: external verifier, then in-database"
 o="$(verify_ext "$SRC_DB" "$D/verify_restored_external.txt")"
-record D-05 URS-16 "restored copy, external verifier (scripts/verify_external.py, no code from the dump)" verified "$o" "$(verdict "$o" verified)"
+record D-05 URS-16 "restored copy, external verifier (scripts/verify_external.py: stored values read with built-in output functions, catalog compared with the repository's and with the manifest)" verified "$o" "$(verdict "$o" verified)"
 o="$(verify_indb tgt "$SRC_DB" "$D/verify_restored.txt")"
 record D-06 URS-16 "restored copy, in-database verifier (functions restored from the dump)" verified "$o" "$(verdict "$o" verified)"
 tgt_tz="$(tgt "${PSQL[@]}" -At -d "$SRC_DB" -c 'SHOW TimeZone')"
@@ -154,6 +166,7 @@ rc=$?
 set -e
 n_ok="$(grep -cE '^ok [0-9]+' "$D/restored_record.tap" || true)"; n_all="$(grep -cE '^(not )?ok [0-9]+' "$D/restored_record.tap" || true)"
 record D-08 "URS-16, URS-19" "restored-record assertions (pgTAP)" "all pass" "$n_ok/$n_all pass" "$( [[ $rc -eq 0 && $n_all -gt 0 ]] && echo PASS || echo FAIL)"
+tgt "${PSQL[@]}" -d "$SRC_DB" -c "DROP EXTENSION pgtap" >/dev/null   # the copy is left with the catalog it was restored with
 
 # 8 ------------------------------------------------------------------------------------------
 step "negative controls: altered copies of the same dump must fail verification"
@@ -165,12 +178,16 @@ python3 scripts/drop_dump_row.py "$D/lab_drill_plain.sql" batch.signature "$sig_
 python3 scripts/drop_dump_row.py "$D/lab_drill_plain.sql" batch.entry "$ent_id" > "$D/neg_entry.sql"
 python3 scripts/tamper_dump.py "$D/lab_drill_plain.sql" batch.entry "$w1_id" value_num 41.250 14.250 \
   tests/drill/replace_verifier.sql > "$D/neg_value_and_verifier.sql"
+cat "$D/neg_value_and_verifier.sql" tests/drill/add_cast.sql > "$D/neg_cast.sql"
+cat "$D/lab_drill_plain.sql" tests/drill/replace_api_function.sql > "$D/neg_api_function.sql"
 python3 scripts/drop_dump_row.py "$D/lab_drill_plain.sql" batch.credential '*' \
   | python3 scripts/drop_dump_row.py /dev/stdin ops.schema_migration '*' > "$D/neg_identity.sql"
-load_neg() {  # load_neg <db> <file>
+load_neg() {  # load_neg <db> <file> [superuser]: as lab_owner, like the restore above, unless "superuser"
+  check_db_name "$1"
   tgt "${PSQL[@]}" -d postgres -c "DROP DATABASE IF EXISTS $1" -c "CREATE DATABASE $1" >/dev/null
   tgt "${PSQL[@]}" -d "$1" -f db/database.sql
-  tgt "${PSQL[@]}" -d "$1" -f "$2" > /dev/null
+  if [[ "${3:-}" == superuser ]]; then tgt "${PSQL[@]}" -d "$1" -f "$2" > /dev/null
+  else tgt_owner "${PSQL[@]}" -d "$1" -c "SET ROLE lab_owner" -f "$2" > /dev/null; fi
 }
 neg() {  # neg <id> <db> <file> <what>: external verifier must say anomaly_detected; drill pgTAP must fail
   local id="$1" db="$2" file="$3" what="$4" o rc
@@ -197,18 +214,56 @@ record D-11 URS-16 "restore of a dump with entry $w1_id changed (41.250 to 14.25
 neg D-12 lab_drill_neg_identity "$D/neg_identity.sql" "without its user IDs (batch.credential) and migration ledger (ops.schema_migration)"
 oi="$(verify_indb tgt lab_drill_neg_identity "$D/verify_lab_drill_neg_identity.txt")"
 obs "D-12, in-database verifier" "on the copy without user IDs and migration ledger: $oi"
-tgt "${PSQL[@]}" -d postgres -c "DROP DATABASE IF EXISTS lab_drill_neg_signature" -c "DROP DATABASE IF EXISTS lab_drill_neg_entry" \
-  -c "DROP DATABASE IF EXISTS lab_drill_neg_verifier" -c "DROP DATABASE IF EXISTS lab_drill_neg_identity" >/dev/null
+
+# D-14: the D-11 dump plus a cast (numeric AS text) that prints 41.250 where 14.250 is stored.
+db=lab_drill_neg_cast
+load_neg "$db" "$D/neg_cast.sql" superuser
+o="$(verify_ext "$db" "$D/verify_${db}_external.txt")"
+shown="$(tgt "${PSQL[@]}" -At -d "$db" -c "SELECT value_num::text FROM batch.entry WHERE entry_id = $w1_id")"
+read_by_verifier="$(tgt python3 -c 'import sys; sys.path.insert(0, "scripts"); import verify_external as v
+d = v.read_database(sys.argv[1]); print(v.pg_numeric(next(e["value_num"] for e in d["batch.entry"] if e["entry_id"] == int(sys.argv[2]))))' "$db" "$w1_id")"
+expect=("extra cast numeric -> text" "extra function public.num_as_text(n numeric)" "changed function audit.current_row_digest(p_table text, p_key text)")
+ok=FAIL; [[ "$o" != verified && "$read_by_verifier" == 14.250 ]] && has_all "$D/verify_${db}_external.txt" "${expect[@]}" && ok=PASS
+record D-14 URS-16 "restore, as a superuser, of the D-11 dump plus CREATE CAST (numeric AS text) that prints 41.250 for the stored 14.250" \
+  "external verifier: not verified; reads 14.250; lists the cast, its function and the replaced verifier" \
+  "$o; value_num::text on that copy shows $shown, the external verifier reads $read_by_verifier; catalog: $(grep -o 'differs from the repository.*' "$D/verify_${db}_external.txt" | head -c 400)" "$ok"
+db=lab_drill_neg_cast_owner
+check_db_name "$db"
+tgt "${PSQL[@]}" -d postgres -c "DROP DATABASE IF EXISTS $db" -c "CREATE DATABASE $db" >/dev/null
+tgt "${PSQL[@]}" -d "$db" -f db/database.sql
+set +e
+tgt_owner "${PSQL[@]}" -d "$db" -c "SET ROLE lab_owner" -f "$D/neg_cast.sql" > "$D/restore_${db}.log" 2>&1
+rc=$?
+set -e
+err="$(grep -m1 'ERROR' "$D/restore_${db}.log" | sed 's/^.*ERROR: *//')"
+ok=FAIL; [[ $rc -ne 0 && "$err" == *"must be owner of type"* ]] && ok=PASS
+record D-14-R URS-16 "the same dump restored as lab_owner (the drill's restore path, not a superuser)" "refused at CREATE CAST" \
+  "$( [[ $rc -ne 0 ]] && echo "refused: $err" || echo 'loaded')" "$ok"
+
+# D-15: a dump whose values are untouched but whose API function batch.lot_status was replaced.
+db=lab_drill_neg_api
+load_neg "$db" "$D/neg_api_function.sql"
+o="$(verify_ext "$db" "$D/verify_${db}_external.txt")"
+ok=FAIL; [[ "$o" != verified ]] && has_all "$D/verify_${db}_external.txt" "could_not_verify | differs from the repository's catalog" "changed function batch.lot_status(p_lot text)" && ok=PASS
+record D-15 "URS-16, URS-22" "restore, as lab_owner, of a dump with its values untouched and the API function batch.lot_status replaced" \
+  "external verifier: not verified; lists the replaced function" \
+  "$o: $(grep -o 'changed function batch.lot_status([^;]*' "$D/verify_${db}_external.txt" | head -n 1); records: $(grep -c ' | verified | ' "$D/verify_${db}_external.txt") lines verified" "$ok"
+for db in lab_drill_neg_signature lab_drill_neg_entry lab_drill_neg_verifier lab_drill_neg_identity \
+          lab_drill_neg_cast lab_drill_neg_cast_owner lab_drill_neg_api; do
+  tgt "${PSQL[@]}" -d postgres -c "DROP DATABASE IF EXISTS $db" >/dev/null
+done
 
 # 9 ------------------------------------------------------------------------------------------
-step "full pgTAP suite on the restored copy (after verification; it writes test data)"
+step "full pgTAP suite on a second copy, lab_drill_suite, restored the same way (it writes test data); $SRC_DB stays as restored"
+restore_as_owner lab_drill_suite
 set +e
-tgt env LAB_SKIP_SETUP=1 LAB_TEST_DB="$SRC_DB" LAB_OUT="$D/suite" bash scripts/run_tests.sh > "$D/suite_on_restored.log" 2>&1
+tgt env LAB_SKIP_SETUP=1 LAB_TEST_DB=lab_drill_suite LAB_OUT="$D/suite" bash scripts/run_tests.sh > "$D/suite_on_restored.log" 2>&1
 rc=$?
 set -e
 n_ok="$(grep -cE '^ok [0-9]+' "$D/suite/tests/suite.tap" 2>/dev/null || true)"; n_all="$(grep -cE '^(not )?ok [0-9]+' "$D/suite/tests/suite.tap" 2>/dev/null || true)"
-record D-13 URS-16 "pgTAP suite run on the restored copy" "all pass" "$n_ok/$n_all pass" "$( [[ $rc -eq 0 && $n_all -gt 0 ]] && echo PASS || echo FAIL)"
-envv pgtap "$(tgt "${PSQL[@]}" -At -d "$SRC_DB" -c 'SELECT pgtap_version()')"
+record D-13 URS-16 "pgTAP suite run on a second restored copy (lab_drill_suite)" "all pass" "$n_ok/$n_all pass" "$( [[ $rc -eq 0 && $n_all -gt 0 ]] && echo PASS || echo FAIL)"
+envv pgtap "$(tgt "${PSQL[@]}" -At -d lab_drill_suite -c 'SELECT pgtap_version()')"
+tgt "${PSQL[@]}" -d postgres -c "DROP DATABASE IF EXISTS lab_drill_suite WITH (FORCE)" >/dev/null
 envv finished_utc "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 python3 scripts/write_drill_report.py "$D"

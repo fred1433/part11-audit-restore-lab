@@ -15,17 +15,23 @@ Google Cloud documentation before it enters an approved procedure.
   green, and it needs a valid manifest. `could_not_verify` is never closed as a false alarm without
   a written reason. Internal checks without a manifest (`audit.check_chain_internal`) return
   `internally_consistent` at best: never green on their own.
-- Manifest: format `lab_manifest_v2` (`audit.manifest()`): chain heads, row counts per table and
-  content digests of the people, user IDs and migration ledger. It is kept outside the database,
-  apart from the exports, in storage the database credentials cannot write.
-- Verifiers: `audit.verify_all(<manifest>)` in the database, and `scripts/verify_external.py`, which
-  reads the rows with `psql` and recomputes `canon_v1` and the chains in Python. A restored copy is
-  judged by the external one: the in-database verifier came with the dump (drill trial D-11).
+- Manifest: format `lab_manifest_v3` (`audit.manifest()`): chain heads, row counts per table,
+  content digests of the people, user IDs and migration ledger, and a digest of the catalog. It is
+  kept outside the database, apart from the exports, in storage the database credentials cannot
+  write.
+- Verifiers: `audit.verify_all(<manifest>)` in the database, and `scripts/verify_external.py`, an
+  external verifier that reads stored values directly (built-in output functions, as JSON; never a
+  cast, function or operator defined in the database), recomputes `canon_v1` and the chains in
+  Python, and refuses (`could_not_verify`) a database whose catalog differs from the repository's
+  (`db/catalog_reference.txt`). A restored copy is judged by the external one: the in-database
+  verifier came with the dump (drill trials D-11, D-14, D-15).
 
 ## 1. Deploy (schema migrations)
 
 Ran here: `scripts/lib.sh` applies `db/migrations/*.sql` in order, one transaction per file, as
-`lab_migrator`, and records each file's SHA-256 in `ops.schema_migration`.
+`lab_migrator`, and records each file's SHA-256 in `ops.schema_migration`. A migration changes the
+catalog: regenerate `db/catalog_reference.txt` (`make catalog`) in the same change, and take a new
+manifest after it (step 5).
 
 To execute on a real environment:
 1. The change record names the migration files and their SHA-256.
@@ -81,14 +87,16 @@ Order, which matters:
 1. Restore into a new, empty instance or database. Never over the source.
 2. Recreate roles explicitly first (`db/roles.sql`, application role NOLOGIN): a dump does not
    carry roles, nor `ALTER DATABASE ... SET` settings when made without `--create`.
-3. Apply database-level privileges (`db/database.sql`), then restore.
+3. Apply database-level privileges (`db/database.sql`), then restore as the owner role, not as a
+   superuser: `pg_restore --role=lab_owner`, connected as the migration login. A dump that tries
+   to add a cast on a built-in type is then refused (D-14-R).
 4. Verify every chain against the manifest of that export, **before anything is written to the
    restored copy** (no test data, no reseeding, no application start), with
-   `scripts/verify_external.py`, which runs no function that came with the dump. Its verdict is
-   the one recorded. The in-database verifier may be run too; on a dump that was altered together
-   with its verifier, it says `verified` (D-11), so its verdict alone proves nothing.
+   `scripts/verify_external.py`. Its verdict is the one recorded. The in-database verifier may be
+   run too; on a dump that was altered together with its verifier, it says `verified` (D-11), so
+   its verdict alone proves nothing.
 5. Export a readable copy of one released lot and file it with the drill record.
-6. Only then run the test suite on the copy, and decide about any use of it.
+6. Only then run the test suite, on a second restored copy, and decide about any use of the first.
 
 Observed here: the source database had `TimeZone = America/Chicago` set at database level; the
 restored database ran in the server default (UTC). A digest over `row::text` changes across such a
@@ -161,23 +169,11 @@ checks the credentials and the database receives an assertion, never a password.
 To execute: list who holds `cloudsqlsuperuser`, the migration role, `CREATEROLE` and console
 access; review on a fixed schedule; break-glass access is time-limited and logged.
 
-What the database does about privileged roles (each line has a test, `requirements.yaml`):
-- **Prevented.** A direct INSERT of a record, signature, audit event or chain head by any session
-  other than the application login, including the owner (migration login after `SET ROLE`) and a
-  superuser session (guard trigger, LB006, URS-22). UPDATE, DELETE, TRUNCATE by the owner
-  (append-only triggers, LB001, URS-01).
-- **Detected, not prevented.** A role that can disable triggers can still write. Against a manifest
-  taken before: changed or removed rows, a recomputed chain, a moved or deleted chain head
-  (URS-14, URS-23). Without a manifest too: an event written by another session than the
-  application login, a row with no event, a release no review covers (URS-22). Renamed people, reset
-  passwords, removed user IDs or ledger rows, against the manifest (URS-24, D-12).
-- **Neither.** A role that can become the owner can disable the guard, write events that name the
-  application login, recompute every chain and replace the in-database verifier, all before a
-  manifest is taken: nothing inside the database can tell. Someone holding both an owner-capable
-  login and the application password can write as the application. A superuser of a self-managed
-  server can alter PostgreSQL itself, which the external verifier trusts to report the rows. These
-  are outside what the database can protect; they are controlled by who holds those credentials,
-  by manifests taken often and kept outside, and by the external verifier.
+What the database prevents, detects, or neither, about privileged roles: one table, each line with
+its test, in the [README, section 2](../README.md#2-the-fix-and-its-tests). The access review above
+is what covers its "neither" lines: who can become the owner, who holds a superuser or
+`cloudsqlsuperuser`, who holds the application password, and how often a manifest is taken and
+kept outside.
 
 PostgreSQL 16 notes for Cloud SQL, to check on the instance: `ALTER ... OWNER TO lab_owner`
 requires the role running it to be able to `SET ROLE lab_owner` (membership with the SET option),

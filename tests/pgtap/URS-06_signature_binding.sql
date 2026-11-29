@@ -33,9 +33,9 @@ SELECT ok(:'seen_modified'::boolean,
 SAVEPOINT copy;
 SET LOCAL session_replication_role = replica;
 INSERT INTO batch.signature (lot_id, target_kind, target_entry_id, signer_person_id, printed_name, meaning,
-                             signed_at, signed_digest, auth_components, row_digest, canon_version)
+                             signed_at, signed_digest, auth_components, auth_user_id, row_digest, canon_version)
 SELECT lot_id, target_kind, :e3, signer_person_id, printed_name, meaning, signed_at, signed_digest,
-       auth_components, row_digest, canon_version
+       auth_components, auth_user_id, row_digest, canon_version
   FROM batch.signature WHERE signature_id = :s1
 RETURNING signature_id AS copied \gset
 SET LOCAL session_replication_role = origin;

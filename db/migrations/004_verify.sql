@@ -10,7 +10,136 @@ SET ROLE lab_owner;
 --                          because a role that rewrites rows and the whole chain passes them.
 -- This verifier lives in the database it checks: whoever can replace its functions can make it say
 -- anything. The restore drill therefore verifies the restored copy with scripts/verify_external.py,
--- which reads the rows and recomputes canon_v1 itself, using no code from the dump.
+-- which reads the stored values through built-in output functions, recomputes canon_v1 itself and
+-- compares the catalog with the repository's (db/catalog_reference.txt).
+
+-- Catalog items: one line per object that a restore or a privileged role could add or change
+-- (schemas, tables, columns, constraints, indexes, functions, operators, casts, triggers and their
+-- state, rules and views, policies, types, extensions, event triggers, languages, default
+-- privileges, search_path settings of the lab roles and of the database, other catalog objects).
+-- Built-in objects (oid below 16384) are left out. scripts/verify_external.py runs the same query
+-- (CATALOG_SQL); scripts/run_tests.sh checks that both give the same lines.
+CREATE FUNCTION audit.catalog_items() RETURNS SETOF text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  WITH ns AS (
+    SELECT n.oid, n.nspname FROM pg_namespace n
+     WHERE n.nspname <> ALL (ARRAY['pg_catalog', 'information_schema', 'pg_toast']::name[])
+       AND n.nspname !~ '^pg_(toast_)?temp_'
+  )
+  SELECT format('schema | %s | owner=%s acl=%s', n.nspname, CASE WHEN n.nspowner = '10'::oid THEN 'bootstrap superuser' ELSE pg_get_userbyid(n.nspowner)::text END,
+                (SELECT coalesce(string_agg(g.x, ',' ORDER BY g.x COLLATE "C"), '') FROM (SELECT format('%s:%s:%s:%s', CASE WHEN a.grantee = '0'::oid THEN 'PUBLIC' WHEN a.grantee = '10'::oid THEN 'bootstrap superuser' ELSE pg_get_userbyid(a.grantee)::text END, a.privilege_type, a.is_grantable, CASE WHEN a.grantor = '0'::oid THEN 'PUBLIC' WHEN a.grantor = '10'::oid THEN 'bootstrap superuser' ELSE pg_get_userbyid(a.grantor)::text END) AS x FROM aclexplode(coalesce(n.nspacl, acldefault('n', n.nspowner))) a) g))
+    FROM pg_namespace n JOIN ns ON ns.oid = n.oid
+  UNION ALL
+  SELECT format('relation | %s.%s | kind=%s owner=%s acl=%s rls=%s force_rls=%s', ns.nspname, c.relname, c.relkind,
+                CASE WHEN c.relowner = '10'::oid THEN 'bootstrap superuser' ELSE pg_get_userbyid(c.relowner)::text END,
+                (SELECT coalesce(string_agg(g.x, ',' ORDER BY g.x COLLATE "C"), '') FROM (SELECT format('%s:%s:%s:%s', CASE WHEN a.grantee = '0'::oid THEN 'PUBLIC' WHEN a.grantee = '10'::oid THEN 'bootstrap superuser' ELSE pg_get_userbyid(a.grantee)::text END, a.privilege_type, a.is_grantable, CASE WHEN a.grantor = '0'::oid THEN 'PUBLIC' WHEN a.grantor = '10'::oid THEN 'bootstrap superuser' ELSE pg_get_userbyid(a.grantor)::text END) AS x FROM aclexplode(coalesce(c.relacl, CASE WHEN c.relkind = 'S' THEN acldefault('s', c.relowner) ELSE acldefault('r', c.relowner) END)) a) g),
+                c.relrowsecurity, c.relforcerowsecurity)
+    FROM pg_class c JOIN ns ON ns.oid = c.relnamespace
+  UNION ALL
+  SELECT format('column | %s.%s.%s | type=%s notnull=%s default=%s identity=%s generated=%s collation=%s acl=%s',
+                ns.nspname, c.relname, a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull,
+                pg_get_expr(d.adbin, d.adrelid), a.attidentity, a.attgenerated,
+                (SELECT co.collname FROM pg_collation co WHERE co.oid = a.attcollation), (SELECT coalesce(string_agg(g.x, ',' ORDER BY g.x COLLATE "C"), '') FROM (SELECT format('%s:%s:%s:%s', CASE WHEN a2.grantee = '0'::oid THEN 'PUBLIC' WHEN a2.grantee = '10'::oid THEN 'bootstrap superuser' ELSE pg_get_userbyid(a2.grantee)::text END, a2.privilege_type, a2.is_grantable, CASE WHEN a2.grantor = '0'::oid THEN 'PUBLIC' WHEN a2.grantor = '10'::oid THEN 'bootstrap superuser' ELSE pg_get_userbyid(a2.grantor)::text END) AS x FROM aclexplode(a.attacl) a2) g))
+    FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid JOIN ns ON ns.oid = c.relnamespace
+    LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+   WHERE a.attnum > '0'::int2 AND NOT a.attisdropped
+  UNION ALL
+  SELECT format('constraint | %s.%s.%s | %s', ns.nspname, c.relname, k.conname, pg_get_constraintdef(k.oid))
+    FROM pg_constraint k JOIN pg_class c ON c.oid = k.conrelid JOIN ns ON ns.oid = c.relnamespace
+  UNION ALL
+  SELECT format('index | %s.%s | %s', ns.nspname, c.relname, pg_get_indexdef(c.oid))
+    FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid JOIN ns ON ns.oid = c.relnamespace
+  UNION ALL
+  SELECT format('function | %s.%s(%s) | kind=%s owner=%s acl=%s definition_sha256=%s', n.nspname, p.proname,
+                pg_get_function_identity_arguments(p.oid), p.prokind, CASE WHEN p.proowner = '10'::oid THEN 'bootstrap superuser' ELSE pg_get_userbyid(p.proowner)::text END,
+                (SELECT coalesce(string_agg(g.x, ',' ORDER BY g.x COLLATE "C"), '') FROM (SELECT format('%s:%s:%s:%s', CASE WHEN a.grantee = '0'::oid THEN 'PUBLIC' WHEN a.grantee = '10'::oid THEN 'bootstrap superuser' ELSE pg_get_userbyid(a.grantee)::text END, a.privilege_type, a.is_grantable, CASE WHEN a.grantor = '0'::oid THEN 'PUBLIC' WHEN a.grantor = '10'::oid THEN 'bootstrap superuser' ELSE pg_get_userbyid(a.grantor)::text END) AS x FROM aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a) g),
+                encode(sha256(convert_to(CASE WHEN p.prokind = 'a' THEN p.prosrc ELSE pg_get_functiondef(p.oid) END,
+                                         'UTF8')), 'hex'))
+    FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+   WHERE p.oid >= '16384'::oid
+  UNION ALL
+  SELECT format('operator | %s.%s(%s, %s) | function=%s', n.nspname, o.oprname, format_type(o.oprleft, NULL),
+                format_type(o.oprright, NULL), o.oprcode)
+    FROM pg_operator o JOIN pg_namespace n ON n.oid = o.oprnamespace
+   WHERE o.oid >= '16384'::oid
+  UNION ALL
+  SELECT format('cast | %s -> %s | function=%s context=%s method=%s', format_type(k.castsource, NULL),
+                format_type(k.casttarget, NULL),
+                (SELECT format('%s.%s(%s)', n.nspname, p.proname, pg_get_function_identity_arguments(p.oid))
+                   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE p.oid = k.castfunc),
+                k.castcontext, k.castmethod)
+    FROM pg_cast k
+   WHERE k.oid >= '16384'::oid
+  UNION ALL
+  SELECT format('trigger | %s.%s.%s | enabled=%s %s', n.nspname, c.relname, t.tgname, t.tgenabled, pg_get_triggerdef(t.oid))
+    FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+   WHERE NOT t.tgisinternal
+  UNION ALL
+  SELECT format('rule | %s.%s.%s | definition_sha256=%s', n.nspname, c.relname, r.rulename,
+                encode(sha256(convert_to(pg_get_ruledef(r.oid), 'UTF8')), 'hex'))
+    FROM pg_rewrite r JOIN pg_class c ON c.oid = r.ev_class JOIN pg_namespace n ON n.oid = c.relnamespace
+   WHERE r.oid >= '16384'::oid
+  UNION ALL
+  SELECT format('policy | %s.%s.%s | command=%s permissive=%s roles=%s using=%s check=%s', ns.nspname, c.relname,
+                p.polname, p.polcmd, p.polpermissive, ARRAY(SELECT pg_get_userbyid(r) FROM unnest(p.polroles) r ORDER BY 1),
+                pg_get_expr(p.polqual, p.polrelid), pg_get_expr(p.polwithcheck, p.polrelid))
+    FROM pg_policy p JOIN pg_class c ON c.oid = p.polrelid JOIN ns ON ns.oid = c.relnamespace
+  UNION ALL
+  SELECT format('type | %s.%s | type=%s', n.nspname, t.typname, t.typtype)
+    FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace
+   WHERE t.oid >= '16384'::oid AND t.typrelid = '0'::oid
+  UNION ALL
+  SELECT format('extension | %s | version=%s schema=%s owner=%s', e.extname, e.extversion, n.nspname,
+                CASE WHEN e.extowner = '10'::oid THEN 'bootstrap superuser' ELSE pg_get_userbyid(e.extowner)::text END)
+    FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace
+   WHERE e.oid >= '16384'::oid
+  UNION ALL
+  SELECT format('event trigger | %s | event=%s enabled=%s function=%s', e.evtname, e.evtevent, e.evtenabled,
+                (SELECT format('%s.%s', n.nspname, p.proname) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+                  WHERE p.oid = e.evtfoid))
+    FROM pg_event_trigger e
+  UNION ALL
+  SELECT format('language | %s | trusted=%s', l.lanname, l.lanpltrusted) FROM pg_language l WHERE l.oid >= '16384'::oid
+  UNION ALL
+  SELECT format('default privileges | %s.%s.%s | %s', CASE WHEN d.defaclrole = '10'::oid THEN 'bootstrap superuser' ELSE pg_get_userbyid(d.defaclrole)::text END,
+                (SELECT n.nspname FROM pg_namespace n WHERE n.oid = d.defaclnamespace), d.defaclobjtype, (SELECT coalesce(string_agg(g.x, ',' ORDER BY g.x COLLATE "C"), '') FROM (SELECT format('%s:%s:%s:%s', CASE WHEN a.grantee = '0'::oid THEN 'PUBLIC' WHEN a.grantee = '10'::oid THEN 'bootstrap superuser' ELSE pg_get_userbyid(a.grantee)::text END, a.privilege_type, a.is_grantable, CASE WHEN a.grantor = '0'::oid THEN 'PUBLIC' WHEN a.grantor = '10'::oid THEN 'bootstrap superuser' ELSE pg_get_userbyid(a.grantor)::text END) AS x FROM aclexplode(d.defaclacl) a) g))
+    FROM pg_default_acl d
+  UNION ALL
+  SELECT format('setting | %s, %s | %s',
+                CASE WHEN s.setdatabase = '0'::oid THEN 'every database' ELSE 'this database' END,
+                CASE WHEN s.setrole = '0'::oid THEN 'every role' ELSE pg_get_userbyid(s.setrole) END, c.cfg)
+    FROM pg_db_role_setting s CROSS JOIN LATERAL unnest(s.setconfig) AS c (cfg)
+   WHERE (s.setdatabase = '0'::oid OR s.setdatabase = (SELECT d.oid FROM pg_database d WHERE d.datname = current_database()))
+     AND (s.setrole = '0'::oid OR s.setrole IN (SELECT r.oid FROM pg_roles r WHERE r.rolname LIKE 'lab\_%'))
+     AND c.cfg LIKE 'search\_path=%'
+  UNION ALL
+  SELECT format('other | %s | %s', x.cat, x.name) FROM (
+              SELECT 'collation' AS cat, collname::text AS name FROM pg_collation WHERE oid >= '16384'::oid
+    UNION ALL SELECT 'conversion', conname::text FROM pg_conversion WHERE oid >= '16384'::oid
+    UNION ALL SELECT 'operator class', opcname::text FROM pg_opclass WHERE oid >= '16384'::oid
+    UNION ALL SELECT 'operator family', opfname::text FROM pg_opfamily WHERE oid >= '16384'::oid
+    UNION ALL SELECT 'access method', amname::text FROM pg_am WHERE oid >= '16384'::oid
+    UNION ALL SELECT 'text search configuration', cfgname::text FROM pg_ts_config WHERE oid >= '16384'::oid
+    UNION ALL SELECT 'text search dictionary', dictname::text FROM pg_ts_dict WHERE oid >= '16384'::oid
+    UNION ALL SELECT 'text search parser', prsname::text FROM pg_ts_parser WHERE oid >= '16384'::oid
+    UNION ALL SELECT 'text search template', tmplname::text FROM pg_ts_template WHERE oid >= '16384'::oid
+    UNION ALL SELECT 'foreign data wrapper', fdwname::text FROM pg_foreign_data_wrapper WHERE oid >= '16384'::oid
+    UNION ALL SELECT 'foreign server', srvname::text FROM pg_foreign_server WHERE oid >= '16384'::oid
+    UNION ALL SELECT 'publication', pubname::text FROM pg_publication WHERE oid >= '16384'::oid
+    UNION ALL SELECT 'extended statistics', stxname::text FROM pg_statistic_ext WHERE oid >= '16384'::oid
+    UNION ALL SELECT 'transform', format('%s %s', format_type(trftype, NULL),
+                                        (SELECT lanname FROM pg_language WHERE oid = trflang))
+                FROM pg_transform WHERE oid >= '16384'::oid
+  ) x
+$$;
+
+-- Digest of the catalog items, recorded in the manifest: a function replaced, a trigger disabled,
+-- a cast or a schema added between the manifest and the verification is reported.
+CREATE FUNCTION audit.catalog_digest() RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  SELECT canon.sha256_hex('lab_catalog_v1' || chr(10) || coalesce(string_agg(l || chr(10), '' ORDER BY l COLLATE "C"), ''))
+    FROM audit.catalog_items() l
+$$;
 
 -- Tables and reference sets covered by the manifest.
 CREATE FUNCTION audit.manifest_tables() RETURNS text[]
@@ -41,7 +170,7 @@ DECLARE k text; v jsonb; t text;
 BEGIN
   IF m IS NULL THEN RETURN 'no manifest was given'; END IF;
   IF jsonb_typeof(m) <> 'object' THEN RETURN 'the manifest is not a JSON object'; END IF;
-  IF m ->> 'manifest_format' IS DISTINCT FROM 'lab_manifest_v2' THEN
+  IF m ->> 'manifest_format' IS DISTINCT FROM 'lab_manifest_v3' THEN
     RETURN format('unknown manifest format %s', coalesce(m ->> 'manifest_format', '(missing)'));
   END IF;
   IF m ->> 'canon_version' IS DISTINCT FROM 'canon_v1' THEN
@@ -66,6 +195,7 @@ BEGIN
   FOREACH t IN ARRAY audit.reference_tables() LOOP
     IF NOT audit.is_sha256(m -> 'reference' -> t) THEN RETURN format('reference: no digest for %s', t); END IF;
   END LOOP;
+  IF NOT audit.is_sha256(m -> 'catalog') THEN RETURN 'the manifest has no catalog digest'; END IF;
   RETURN NULL;
 END $$;
 
@@ -118,6 +248,7 @@ DECLARE
   v_decision bigint;
   v_review bigint;
   mc jsonb;
+  v_identity boolean := p_chain = audit.identity_chain();
 BEGIN
   IF (SELECT pg_encoding_to_char(encoding) FROM pg_database WHERE datname = current_database()) <> 'UTF8' THEN
     check_name := 'environment'; outcome := 'could_not_verify';
@@ -147,6 +278,27 @@ BEGIN
                                        r.prev_hash, r.recorded_at, r.db_session)) <> r.event_hash THEN
       check_name := format('event seq %s', r.chain_seq); outcome := 'anomaly_detected';
       detail := 'event hash does not match the event content'; RETURN NEXT;
+    END IF;
+    IF v_identity THEN
+      IF r.db_session IN (audit.app_login_role(), audit.migration_login_role()) THEN
+        check_name := format('event seq %s', r.chain_seq); outcome := 'anomaly_detected';
+        detail := format('%s %s changed by session %s: identities are not changed by the application or the migration login',
+                         r.row_table, r.row_key, r.db_session);
+        RETURN NEXT;
+      END IF;
+      -- Only the latest event of an identity row can be compared with the row as it is now.
+      v_cur := audit.current_row_digest(r.row_table, r.row_key);
+      IF v_cur IS NULL THEN
+        check_name := format('%s %s', r.row_table, r.row_key); outcome := 'anomaly_detected';
+        detail := format('row audited at seq %s is missing', r.chain_seq); RETURN NEXT;
+      ELSIF v_cur <> r.row_digest AND NOT EXISTS (
+              SELECT 1 FROM audit.event l WHERE l.chain_id = p_chain AND l.row_table = r.row_table
+                 AND l.row_key = r.row_key AND l.chain_seq > r.chain_seq) THEN
+        check_name := format('%s %s', r.row_table, r.row_key); outcome := 'anomaly_detected';
+        detail := format('row content differs from its last audited state (seq %s)', r.chain_seq); RETURN NEXT;
+      END IF;
+      v_prev := r.event_hash; v_expect := r.chain_seq + 1; v_last := r;
+      CONTINUE;
     END IF;
     IF r.db_session IS DISTINCT FROM audit.app_login_role() THEN
       check_name := format('event seq %s', r.chain_seq); outcome := 'anomaly_detected';
@@ -193,11 +345,14 @@ BEGIN
     RETURN NEXT;
   END IF;
 
-  -- 2. Rows of this lot that have no audit event (inserted with triggers off, or copied in).
+  -- 2. Rows of this lot (or, for the identity chain, people and user IDs) that have no audit event
+  --    (inserted with triggers off, or copied in).
   FOR r IN
     SELECT 'batch.lot' AS t, l.lot_id AS k FROM batch.lot l WHERE l.lot_id = p_chain
     UNION ALL SELECT 'batch.entry', e.entry_id::text FROM batch.entry e WHERE e.lot_id = p_chain
     UNION ALL SELECT 'batch.signature', s.signature_id::text FROM batch.signature s WHERE s.lot_id = p_chain
+    UNION ALL SELECT 'batch.person', p.person_id FROM batch.person p WHERE v_identity
+    UNION ALL SELECT 'batch.credential', c.user_id FROM batch.credential c WHERE v_identity
   LOOP
     IF NOT EXISTS (SELECT 1 FROM audit.event ev WHERE ev.row_table = r.t AND ev.row_key = r.k AND ev.chain_id = p_chain) THEN
       check_name := format('%s %s', r.t, r.k); outcome := 'anomaly_detected';
@@ -359,7 +514,7 @@ $$;
 CREATE FUNCTION audit.manifest() RETURNS jsonb
 LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
   SELECT jsonb_build_object(
-    'manifest_format', 'lab_manifest_v2',
+    'manifest_format', 'lab_manifest_v3',
     'canon_version', 'canon_v1',
     'taken_at', canon.v1_ts(clock_timestamp()),
     'database', current_database(),
@@ -372,11 +527,12 @@ LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS 
                'signatures', (SELECT count(*) FROM batch.signature s WHERE s.lot_id = h.chain_id)))
         FROM audit.chain_head h), '{}'::jsonb),
     'tables', (SELECT jsonb_object_agg(t, audit.table_count(t)) FROM unnest(audit.manifest_tables()) t),
-    'reference', (SELECT jsonb_object_agg(t, audit.reference_digest(t)) FROM unnest(audit.reference_tables()) t))
+    'reference', (SELECT jsonb_object_agg(t, audit.reference_digest(t)) FROM unnest(audit.reference_tables()) t),
+    'catalog', audit.catalog_digest())
 $$;
 
--- Every chain found in the manifest, the audit tables or the record tables, then every table count
--- and every reference set.
+-- Every chain found in the manifest, the audit tables or the record tables, then every table count,
+-- every reference set and the catalog digest.
 CREATE FUNCTION audit.verify_all(p_manifest jsonb)
 RETURNS TABLE (chain_id text, outcome text, detail text)
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
@@ -411,16 +567,22 @@ BEGIN
       RETURN NEXT;
     END IF;
   END LOOP;
+  IF (p_manifest ->> 'catalog') <> audit.catalog_digest() THEN
+    chain_id := '(catalog)'; outcome := 'anomaly_detected';
+    detail := 'the catalog (functions, triggers and their state, casts, tables, other objects) differs from the one recorded in the manifest';
+    RETURN NEXT;
+  END IF;
 END $$;
 
--- Readable duration: months, days and time kept apart, fractions of a second kept.
+-- Readable duration: months, days and time kept apart, fractions of a second kept, hours not
+-- truncated (100 hours print 100:00:00).
 CREATE FUNCTION batch.fmt_interval(i interval) RETURNS text
 LANGUAGE sql IMMUTABLE SET search_path = pg_catalog AS $$
   SELECT CASE WHEN i IS NULL THEN NULL ELSE concat_ws(' ',
            CASE WHEN m <> 0 THEN m || CASE WHEN abs(m) = 1 THEN ' month' ELSE ' months' END END,
            CASE WHEN d <> 0 THEN d || CASE WHEN abs(d) = 1 THEN ' day' ELSE ' days' END END,
            CASE WHEN s < 0 THEN '-' ELSE '' END
-             || lpad(div(trunc(abs(s)), 3600)::text, 2, '0') || ':'
+             || lpad(div(trunc(abs(s)), 3600)::text, greatest(2, length(div(trunc(abs(s)), 3600)::text)), '0') || ':'
              || lpad(div(mod(trunc(abs(s)), 3600), 60)::text, 2, '0') || ':'
              || lpad(mod(trunc(abs(s)), 60)::text, 2, '0')
              || CASE WHEN abs(s) <> trunc(abs(s)) THEN '.' || lpad(((abs(s) - trunc(abs(s))) * 1000000)::bigint::text, 6, '0')
@@ -473,10 +635,11 @@ BEGIN
   END LOOP;
   out := out || nl || 'SIGNATURES' || nl;
   FOR r IN SELECT * FROM batch.signature WHERE lot_id = p_lot ORDER BY signature_id LOOP
-    out := out || format('signature #%s | %s | %s | %s [%s] | %s | bound to sha256 %s',
+    out := out || format('signature #%s | %s | %s | %s [%s] | %s | bound to sha256 %s | user ID %s',
                          r.signature_id, r.meaning,
                          CASE WHEN r.target_kind = 'entry' THEN 'entry #' || r.target_entry_id ELSE 'lot record' END,
-                         batch.q(r.printed_name), r.signer_person_id, canon.v1_ts(r.signed_at), r.signed_digest) || nl;
+                         batch.q(r.printed_name), r.signer_person_id, canon.v1_ts(r.signed_at), r.signed_digest,
+                         batch.q(r.auth_user_id)) || nl;
   END LOOP;
   out := out || nl || format('Integrity at export: %s (internal checks only; verification needs the external manifest)',
                              audit.internal_outcome(p_lot)) || nl;

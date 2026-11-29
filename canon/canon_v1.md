@@ -58,7 +58,10 @@ performed_by, performed_by_name, performed_at, supersedes_entry_id, correction_r
 row is written, so the record keeps who did what even if a person row is later changed.
 
 `batch.signature`: signature_id, lot_id, target_kind, target_entry_id, signer_person_id,
-printed_name, meaning, signed_at, signed_digest, auth_components
+printed_name, meaning, signed_at, signed_digest, auth_components, auth_user_id
+
+`auth_user_id` is the user ID whose password was checked for that signing: a person may hold
+several user IDs, and the signature says which one produced it.
 
 `audit.event` (event hash): chain_id, chain_seq, row_table, row_key, row_digest, prev_hash,
 recorded_at, db_session
@@ -66,7 +69,9 @@ recorded_at, db_session
 `batch.lot_snapshot` (what a lot-level signature binds to): lot_id, upto_chain_seq, then one
 `item=<chain_seq>:<row_table>:<row_key>:<row digest>` line per audited row up to that position.
 
-Reference rows (not chained; anchored in the manifest by a set digest):
+Reference rows (anchored in the manifest by a set digest; people and user IDs are also chained,
+one `audit.event` per change on the chain `identities`, whose `row_digest` is the digest of the row
+after the change):
 
 `batch.person`: person_id, printed_name, is_quality
 

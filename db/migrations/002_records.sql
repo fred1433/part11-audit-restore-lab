@@ -9,7 +9,8 @@ CREATE TABLE batch.person (
 
 -- Simulated identification components: a user ID and a password, stored as a bcrypt hash.
 -- A person may hold several user IDs; rules compare persons, not accounts.
--- This table changes (deactivation, password reset); the manifest anchors its content.
+-- This table changes (deactivation, password reset) but rows are never deleted. Every INSERT on
+-- batch.person and every INSERT or UPDATE here appends an event to the 'identities' chain.
 CREATE TABLE batch.credential (
   user_id     text PRIMARY KEY,
   person_id   text NOT NULL REFERENCES batch.person,
@@ -66,6 +67,7 @@ CREATE TABLE batch.signature (
   signed_at        timestamptz NOT NULL,
   signed_digest    text NOT NULL CHECK (signed_digest ~ '^[0-9a-f]{64}$'),
   auth_components  text NOT NULL,
+  auth_user_id     text NOT NULL,          -- the user ID whose password was checked for this signing
   row_digest       text NOT NULL,
   canon_version    text NOT NULL,
   CHECK ((target_kind = 'entry') = (target_entry_id IS NOT NULL)),
@@ -75,8 +77,9 @@ CREATE UNIQUE INDEX one_release_decision ON batch.signature (lot_id)
   WHERE meaning IN ('approved for release', 'rejected');
 CREATE INDEX signature_lot ON batch.signature (lot_id);
 
--- Audit trail: one hash chain per lot. chain_head is the locked pointer that serialises every
--- write to a lot (the API locks it first, before checking any rule).
+-- Audit trail: one hash chain per lot, and one for identities (audit.identity_chain()). chain_head
+-- is the locked pointer that serialises every write to a chain (the API locks a lot's head first,
+-- before checking any rule).
 CREATE TABLE audit.chain_head (
   chain_id  text PRIMARY KEY,
   head_seq  bigint NOT NULL,
@@ -95,9 +98,10 @@ CREATE TABLE audit.event (
   db_session    text NOT NULL,          -- session_user: the login role, not a role set with SET ROLE
   event_hash    text NOT NULL,
   canon_version text NOT NULL,
-  UNIQUE (chain_id, chain_seq),
-  UNIQUE (row_table, row_key)
+  UNIQUE (chain_id, chain_seq)
 );
+-- A record row has one event. An identity row has one event per change.
+CREATE UNIQUE INDEX event_row_once ON audit.event (row_table, row_key) WHERE chain_id <> 'identities';
 
 -- Canonical row forms (canon/canon_v1.md). Field order is part of the specification.
 CREATE FUNCTION canon.v1_lot(l batch.lot) RETURNS text
@@ -145,6 +149,7 @@ LANGUAGE sql IMMUTABLE SET search_path = pg_catalog AS $$
       || 'signed_at=' || canon.v1_ts(s.signed_at) || chr(10)
       || 'signed_digest=' || canon.v1_text(s.signed_digest) || chr(10)
       || 'auth_components=' || canon.v1_text(s.auth_components) || chr(10)
+      || 'auth_user_id=' || canon.v1_text(s.auth_user_id) || chr(10)
 $$;
 
 CREATE FUNCTION canon.v1_event(p_chain text, p_seq bigint, p_table text, p_key text, p_digest text,
@@ -162,7 +167,8 @@ LANGUAGE sql IMMUTABLE SET search_path = pg_catalog AS $$
       || 'db_session=' || canon.v1_text(p_session) || chr(10)
 $$;
 
--- Reference rows (people, user IDs, migration ledger): anchored in the manifest by a set digest.
+-- Reference rows (people, user IDs, migration ledger): anchored in the manifest by a set digest;
+-- people and user IDs are also chained, one event per change ('identities').
 CREATE FUNCTION canon.v1_person(p batch.person) RETURNS text
 LANGUAGE sql IMMUTABLE SET search_path = pg_catalog AS $$
   SELECT 'canon_v1' || chr(10)
@@ -216,14 +222,29 @@ BEGIN
   RETURN v_seq;
 END $$;
 
--- BEFORE INSERT (and UPDATE on chain_head): only the application login creates records, and it
--- holds no table privilege, so the write necessarily comes through a SECURITY DEFINER API
--- function. The owner (reached by the migration login with SET ROLE) and a superuser session
--- are refused. A role that can disable this trigger can still write; the verifier then flags the
--- event's session, or the row without an event (tests/pgtap/URS-22_writes_outside_api.sql).
+-- BEFORE INSERT (and UPDATE on chain_head). What it checks is the login role of the session
+-- (session_user): a record, signature, event or chain head move is refused unless the session
+-- logged in as the application login. It does not check that the write came through an API
+-- function. So the owner (the migration login after SET ROLE) and a superuser session are
+-- refused (LB006), but two paths write as the application and pass, both tested in
+-- tests/pgtap/URS-22_writes_outside_api.sql: a superuser that sets its session authorization to
+-- lab_app and calls a function of its own, and a migrator that replaces an API function, which
+-- the application then calls. A role that can disable this trigger can also write; the verifier
+-- then flags the event's session, or the row without an event.
+-- Events and the head of the identity chain are written only from inside the identity trigger
+-- (trigger depth 2), by whatever session changed the identity.
 CREATE FUNCTION batch.tg_guard() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
+  IF TG_TABLE_NAME IN ('event', 'chain_head') THEN
+    IF to_jsonb(NEW) ->> 'chain_id' = audit.identity_chain() THEN
+      IF pg_trigger_depth() < 2 THEN
+        RAISE EXCEPTION '%.%: % refused; the identity chain is written only by the identity trigger',
+                        TG_TABLE_SCHEMA, TG_TABLE_NAME, TG_OP USING ERRCODE = 'LB006';
+      END IF;
+      RETURN NEW;
+    END IF;
+  END IF;
   IF session_user::text IS DISTINCT FROM audit.app_login_role() THEN
     RAISE EXCEPTION '%.%: % refused for session %; records are written only through the API by %',
                     TG_TABLE_SCHEMA, TG_TABLE_NAME, TG_OP, session_user, audit.app_login_role()
@@ -266,6 +287,19 @@ BEGIN
   RETURN NULL;
 END $$;
 
+-- AFTER INSERT on batch.person, AFTER INSERT OR UPDATE on batch.credential: an event on the identity
+-- chain, in the same transaction, with the digest of the row as it now is and the session's login.
+CREATE FUNCTION batch.tg_identity_audit() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+  IF TG_TABLE_NAME = 'person' THEN
+    PERFORM audit.append(audit.identity_chain(), 'batch.person', NEW.person_id, canon.sha256_hex(canon.v1_person(NEW)));
+  ELSE
+    PERFORM audit.append(audit.identity_chain(), 'batch.credential', NEW.user_id, canon.sha256_hex(canon.v1_credential(NEW)));
+  END IF;
+  RETURN NULL;
+END $$;
+
 -- Defence in depth: refuse UPDATE, DELETE and TRUNCATE whoever asks, owner included.
 -- This stops ordinary sessions. A table owner can still DISABLE the trigger and a superuser can
 -- set session_replication_role = replica; those cases are detected by the verifier, not prevented.
@@ -292,7 +326,14 @@ CREATE TRIGGER lot_audit AFTER INSERT ON batch.lot FOR EACH ROW EXECUTE FUNCTION
 CREATE TRIGGER entry_audit AFTER INSERT ON batch.entry FOR EACH ROW EXECUTE FUNCTION batch.tg_audit();
 CREATE TRIGGER signature_audit AFTER INSERT ON batch.signature FOR EACH ROW EXECUTE FUNCTION batch.tg_audit();
 
+CREATE TRIGGER person_identity_audit AFTER INSERT ON batch.person
+  FOR EACH ROW EXECUTE FUNCTION batch.tg_identity_audit();
+CREATE TRIGGER credential_identity_audit AFTER INSERT OR UPDATE ON batch.credential
+  FOR EACH ROW EXECUTE FUNCTION batch.tg_identity_audit();
+
 CREATE TRIGGER person_append_only BEFORE UPDATE OR DELETE ON batch.person
+  FOR EACH ROW EXECUTE FUNCTION batch.tg_append_only();
+CREATE TRIGGER credential_no_delete BEFORE DELETE ON batch.credential
   FOR EACH ROW EXECUTE FUNCTION batch.tg_append_only();
 CREATE TRIGGER lot_append_only BEFORE UPDATE OR DELETE ON batch.lot
   FOR EACH ROW EXECUTE FUNCTION batch.tg_append_only();
@@ -308,6 +349,8 @@ CREATE TRIGGER migration_append_only BEFORE UPDATE OR DELETE ON ops.schema_migra
   FOR EACH ROW EXECUTE FUNCTION batch.tg_append_only();
 
 CREATE TRIGGER person_no_truncate BEFORE TRUNCATE ON batch.person
+  FOR EACH STATEMENT EXECUTE FUNCTION batch.tg_append_only();
+CREATE TRIGGER credential_no_truncate BEFORE TRUNCATE ON batch.credential
   FOR EACH STATEMENT EXECUTE FUNCTION batch.tg_append_only();
 CREATE TRIGGER lot_no_truncate BEFORE TRUNCATE ON batch.lot
   FOR EACH STATEMENT EXECUTE FUNCTION batch.tg_append_only();

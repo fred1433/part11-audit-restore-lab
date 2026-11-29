@@ -11,7 +11,16 @@ if [[ "${LAB_SKIP_SETUP:-0}" != 1 ]]; then
   log "fresh database $DB"
   fresh_db "$DB"
 fi
+log "catalog of $DB, before any test object, against the repository's (db/catalog_reference.txt)"
+python3 scripts/verify_external.py --catalog-of "$DB" > "$OUT/catalog.txt"
+grep -v '^#' db/catalog_reference.txt | diff - "$OUT/catalog.txt" > "$OUT/catalog.diff" \
+  || { head -n 20 "$OUT/catalog.diff" >&2; die "the catalog of $DB differs from db/catalog_reference.txt (make catalog regenerates it)"; }
 "${PSQL[@]}" -d "$DB" -f tests/lib/setup.sql >/dev/null
+log "catalog query: scripts/verify_external.py and audit.catalog_items() give the same lines"
+python3 scripts/verify_external.py --catalog-of "$DB" > "$OUT/catalog_external.txt"
+"${PSQL[@]}" -At -d "$DB" -c 'SELECT l FROM audit.catalog_items() l ORDER BY l COLLATE "C"' > "$OUT/catalog_indb.txt"
+cmp -s "$OUT/catalog_external.txt" "$OUT/catalog_indb.txt" \
+  || die "audit.catalog_items() and CATALOG_SQL in scripts/verify_external.py differ"
 
 log "pgTAP suite (fixed implementations)"
 set +e

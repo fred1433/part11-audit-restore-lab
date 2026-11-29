@@ -14,11 +14,20 @@ CREATE SCHEMA audit;   -- hash-chained audit trail, verifier, manifest
 CREATE SCHEMA ops;     -- migration ledger
 REVOKE ALL ON SCHEMA ext, canon, batch, audit, ops FROM PUBLIC;
 
--- The one login role allowed to create records, always through the API functions (it holds no
--- table privilege). Record triggers refuse any other session; the verifier flags any audit event
--- written by another session.
+-- The one login role allowed to create records. It holds no table privilege, so it writes through
+-- functions, but the guard trigger checks the login role (session_user), not which function the
+-- write came through. The verifier flags any record event written by another session.
 CREATE FUNCTION audit.app_login_role() RETURNS text
 LANGUAGE sql IMMUTABLE PARALLEL SAFE SET search_path = pg_catalog AS $$ SELECT 'lab_app'::text $$;
+
+-- The migration login (it reaches the owner with SET ROLE). An identity change written by this
+-- login or by the application login is flagged by the verifier.
+CREATE FUNCTION audit.migration_login_role() RETURNS text
+LANGUAGE sql IMMUTABLE PARALLEL SAFE SET search_path = pg_catalog AS $$ SELECT 'lab_migrator'::text $$;
+
+-- The hash chain of identities: people and user IDs. Lowercase, so it can never be a lot ID.
+CREATE FUNCTION audit.identity_chain() RETURNS text
+LANGUAGE sql IMMUTABLE PARALLEL SAFE SET search_path = pg_catalog AS $$ SELECT 'identities'::text $$;
 
 CREATE TABLE ops.schema_migration (
   version     text PRIMARY KEY,

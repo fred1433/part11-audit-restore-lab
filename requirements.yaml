@@ -253,18 +253,22 @@ requirements:
         text: '"The ability to generate accurate and complete copies of records in both human readable and electronic form"'
     status: tested
     evidence: tests/pgtap/URS-15_privilege_boundary.sql, drill D-07
-    expected: catalogue checks all hold; durations complete; free text quoted, a value imitating a signature line stays one value; restored lot exported complete
+    expected: catalogue checks all hold; durations complete (days, months, fractions, 100 hours and more printed in full); free text quoted, a value imitating a signature line stays one value; restored lot exported complete
     needs: {pgtap: URS-15_privilege_boundary, drill: [D-07]}
 
   - id: URS-16
     title: Restore drill (logical export restore)
     statement: >-
       A pg_dump of committed records restores into a blank instance with roles recreated
-      explicitly and verifies against a manifest taken before the dump and kept outside the
-      database, before anything is written to the copy. The copy is verified by a verifier outside
-      the database (scripts/verify_external.py), which runs no function that came with the dump.
-      A dump missing a row, a signature or its user IDs, or a dump whose values and in-database
-      verifier were both altered, fails.
+      explicitly, as lab_owner (not a superuser), and verifies against a manifest taken before the
+      dump and kept outside the database, before anything is written to the copy. The copy is
+      verified by an external verifier (scripts/verify_external.py) that reads stored values
+      through PostgreSQL's built-in output functions, never through a cast, function or operator
+      defined in the database, and refuses (could_not_verify) a restored database whose catalog
+      differs from the repository's (db/catalog_reference.txt). A dump missing a row, a signature
+      or its user IDs, a dump whose values and in-database verifier were both altered, the same
+      with a cast that prints the original value, and a dump with an API function replaced, all
+      fail; restored as lab_owner, the dump with the cast is refused.
     refs:
       - cite: 21 CFR 11.10(c)
         text: '"Protection of records to enable their accurate and ready retrieval throughout the records retention period."'
@@ -273,9 +277,9 @@ requirements:
       - cite: 21 CFR 111.35(b)(5)(ii)
         text: '"You must keep your backup software programs and data secure from alterations, inadvertent erasures, or loss"'
     status: tested
-    evidence: scripts/restore_drill.sh (D-01 to D-13), tests/drill/URS-16_restored_record.sql
-    expected: restored copy verified by both verifiers; every negative control anomaly_detected by the external verifier
-    needs: {drill: [D-01, D-02, D-04, D-05, D-06, D-08, D-09, D-09-T, D-10, D-10-T, D-11, D-12, D-12-T, D-13]}
+    evidence: scripts/restore_drill.sh (D-01 to D-15), tests/drill/URS-16_restored_record.sql
+    expected: restored copy verified by both verifiers; every negative control not verified by the external verifier, which reads the stored value (14.250) under the cast and lists each catalog difference; the cast refused by a restore as lab_owner
+    needs: {drill: [D-01, D-02, D-04, D-05, D-06, D-08, D-09, D-09-T, D-10, D-10-T, D-11, D-12, D-12-T, D-13, D-14, D-14-R, D-15]}
 
   - id: URS-17
     title: Point-in-time recovery on Cloud SQL
@@ -340,14 +344,18 @@ requirements:
     needs: {pgtap: URS-21_concurrent_rules}
 
   - id: URS-22
-    title: Records written only through the API, by the application login
+    title: Records written only by the application login
     statement: >-
-      A guard trigger refuses a record, signature, audit event or chain head written by any session
-      other than the application login (session_user lab_app), which holds no table privilege and so
-      can only write through the API functions. A role that disables the guard can still write; the
-      verifier then reports the session recorded in the event, or a row without an event, and
-      re-checks the release rules. A role able to become the owner can also replace the verifier
-      in the database: that is outside what the database can protect against (see URS-16, D-11).
+      A guard trigger refuses a record, signature, audit event or chain head written by a session
+      whose login role (session_user) is not the application login lab_app. It checks the login
+      role, not that the write came through an API function: a superuser that sets its session
+      authorization to lab_app and calls a function of its own, and a migrator that replaces an
+      API function the application then calls, both write as the application. The manifest records
+      a digest of the catalog, so a function added or replaced after a manifest is detected
+      against it; the external verifier also compares the catalog with the repository's (D-15).
+      Once the function is removed or put back, a manifest taken afterwards sees nothing. A role
+      that disables the guard can still write; the verifier then reports the session recorded in
+      the event, or a row without an event, and re-checks the release rules.
     refs:
       - cite: 21 CFR 11.10(d)
         text: '"Limiting system access to authorized individuals."'
@@ -355,8 +363,8 @@ requirements:
         text: '"Use of authority checks to ensure that only authorized individuals can use the system, electronically sign a record, access the operation or computer system input or output device, alter a record, or perform the operation at hand."'
     status: tested
     evidence: tests/pgtap/URS-22_writes_outside_api.sql
-    expected: owner and superuser direct writes refused (LB006); with the guard disabled the forged release goes through and is reported anomaly_detected (session lab_migrator, release not covered by a review)
-    needs: {pgtap: URS-22_writes_outside_api}
+    expected: owner and superuser direct writes refused (LB006); with the guard disabled the forged release goes through and is reported anomaly_detected (session lab_migrator, release not covered by a review); the two application-login paths go through (stated limits), detected by the catalog digest while the function is present, not after
+    needs: {pgtap: URS-22_writes_outside_api, drill: [D-15]}
 
   - id: URS-23
     title: The verifier says verified only with a valid manifest and complete checks
@@ -377,8 +385,13 @@ requirements:
     title: Who did what does not change after the fact
     statement: >-
       Printed names are copied into the lot and entry rows when written (signatures already carry
-      theirs). People, user IDs and the migration ledger are anchored in the manifest by count and
-      content, so a privileged rename, password reset or deletion is detected against it.
+      theirs), and a signature records the user ID whose password was checked (auth_user_id, part
+      of its canonical form). Every new person and every new or changed user ID appends an event to
+      the hash chain 'identities', written by the database with the session's login role; an
+      identity change by the application or the migration login is reported, even against a
+      manifest taken afterwards. People, user IDs and the migration ledger are also anchored in the
+      manifest by count and content, so a privileged rename, password reset or deletion is
+      detected against it. A user ID added by a superuser session is recorded but not flagged.
     refs:
       - cite: 21 CFR 11.10(e)
         text: "Record changes shall not obscure previously recorded information."
@@ -386,5 +399,5 @@ requirements:
         text: '"The initials of the person responsible for weighing or measuring each component used in the batch"'
     status: tested
     evidence: tests/pgtap/URS-24_identities.sql; drill D-12
-    expected: export keeps the recorded name after a rename; rename, reset and deletions anomaly_detected
+    expected: export keeps the recorded name after a rename; rename, reset and deletions anomaly_detected; a user ID added by the owner then used to release is anomaly_detected against a later manifest and named on the signature; one added by a superuser is not flagged (stated limit)
     needs: {pgtap: URS-24_identities, drill: [D-12]}

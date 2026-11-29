@@ -111,7 +111,7 @@
   },
   {
     "name": "signature-lot-release",
-    "note": "Lot-level release signature: printed name, UTC time, meaning, bound digest.",
+    "note": "Lot-level release signature: printed name, UTC time, meaning, bound digest, and the user ID whose password was checked.",
     "table": "batch.signature",
     "row": {
       "signature_id": 5,
@@ -123,10 +123,11 @@
       "meaning": "approved for release",
       "signed_at": "2026-11-29T18:10:02.250000+00:00",
       "signed_digest": "3b1f0a4d9c2e7f6a8b5d4c3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a",
-      "auth_components": "user_id+password"
+      "auth_components": "user_id+password",
+      "auth_user_id": "qa.okafor"
     },
-    "canonical_text": "canon_v1\ntable=batch.signature\nsignature_id=5\nlot_id=SYN-LOT-0001\ntarget_kind=lot\ntarget_entry_id=\\N\nsigner_person_id=P-QA1\nprinted_name=Robin Okafor (synthetic)\nmeaning=approved for release\nsigned_at=2026-11-29T18:10:02.250000Z\nsigned_digest=3b1f0a4d9c2e7f6a8b5d4c3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a\nauth_components=user_id+password\n",
-    "sha256": "3cf89b1e5fd3cd9b3981e819daf95fb634b083c341c3f83c0f529afe9ae29408"
+    "canonical_text": "canon_v1\ntable=batch.signature\nsignature_id=5\nlot_id=SYN-LOT-0001\ntarget_kind=lot\ntarget_entry_id=\\N\nsigner_person_id=P-QA1\nprinted_name=Robin Okafor (synthetic)\nmeaning=approved for release\nsigned_at=2026-11-29T18:10:02.250000Z\nsigned_digest=3b1f0a4d9c2e7f6a8b5d4c3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a\nauth_components=user_id+password\nauth_user_id=qa.okafor\n",
+    "sha256": "527a1262269630305e259c2145bcaebb9c8b043cccccd0fb19def75eb8f77541"
   },
   {
     "name": "lot-header",
