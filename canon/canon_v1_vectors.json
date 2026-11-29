@@ -1,0 +1,140 @@
+[
+  {
+    "name": "entry-basic",
+    "note": "Timestamp written in America/Chicago (UTC-06:00) is encoded in UTC; numeric keeps its scale; NULL is \\N.",
+    "table": "batch.entry",
+    "row": {
+      "entry_id": 1,
+      "lot_id": "SYN-LOT-0001",
+      "step_code": "WEIGH",
+      "field_name": "magnesium glycinate",
+      "value_text": null,
+      "value_num": "41.250",
+      "unit": "kg",
+      "duration": null,
+      "performed_by": "P-OP1",
+      "performed_at": "2026-11-29T08:03:07.123456-06:00",
+      "supersedes_entry_id": null,
+      "correction_reason": null
+    },
+    "canonical_text": "canon_v1\ntable=batch.entry\nentry_id=1\nlot_id=SYN-LOT-0001\nstep_code=WEIGH\nfield_name=magnesium glycinate\nvalue_text=\\N\nvalue_num=41.250\nunit=kg\nduration=\\N\nperformed_by=P-OP1\nperformed_at=2026-11-29T14:03:07.123456Z\nsupersedes_entry_id=\\N\ncorrection_reason=\\N\n",
+    "sha256": "7823c1b9c38d820ab1bba2ca1966b82239e16f75a43b0ea4fb6f1e61282d8826"
+  },
+  {
+    "name": "entry-numeric-scale",
+    "note": "Same entry with 41.25 instead of 41.250: equal as numbers, different records, different digest.",
+    "table": "batch.entry",
+    "row": {
+      "entry_id": 1,
+      "lot_id": "SYN-LOT-0001",
+      "step_code": "WEIGH",
+      "field_name": "magnesium glycinate",
+      "value_text": null,
+      "value_num": "41.25",
+      "unit": "kg",
+      "duration": null,
+      "performed_by": "P-OP1",
+      "performed_at": "2026-11-29T14:03:07.123456Z",
+      "supersedes_entry_id": null,
+      "correction_reason": null
+    },
+    "canonical_text": "canon_v1\ntable=batch.entry\nentry_id=1\nlot_id=SYN-LOT-0001\nstep_code=WEIGH\nfield_name=magnesium glycinate\nvalue_text=\\N\nvalue_num=41.25\nunit=kg\nduration=\\N\nperformed_by=P-OP1\nperformed_at=2026-11-29T14:03:07.123456Z\nsupersedes_entry_id=\\N\ncorrection_reason=\\N\n",
+    "sha256": "97952e31512c4386d757ce3eaf60a1a0864f0db30ef5d19d337f0b57063b2708"
+  },
+  {
+    "name": "entry-empty-string",
+    "note": "An empty string is encoded as nothing after '=', which differs from NULL (\\N).",
+    "table": "batch.entry",
+    "row": {
+      "entry_id": 7,
+      "lot_id": "SYN-LOT-0001",
+      "step_code": "IPC",
+      "field_name": "appearance",
+      "value_text": "",
+      "value_num": "0",
+      "unit": "",
+      "duration": null,
+      "performed_by": "P-OP2",
+      "performed_at": "2026-11-29T15:00:00.000001Z",
+      "supersedes_entry_id": null,
+      "correction_reason": null
+    },
+    "canonical_text": "canon_v1\ntable=batch.entry\nentry_id=7\nlot_id=SYN-LOT-0001\nstep_code=IPC\nfield_name=appearance\nvalue_text=\nvalue_num=0\nunit=\nduration=\\N\nperformed_by=P-OP2\nperformed_at=2026-11-29T15:00:00.000001Z\nsupersedes_entry_id=\\N\ncorrection_reason=\\N\n",
+    "sha256": "409f96aecd0171607f1f822674feecd700c6195ca7ee6f101ca8e2edf714c50f"
+  },
+  {
+    "name": "entry-correction-escapes",
+    "note": "Correction: reason with a newline, a backslash and non-ASCII characters (UTF-8, not normalised); interval encoding.",
+    "table": "batch.entry",
+    "row": {
+      "entry_id": 12,
+      "lot_id": "SYN-LOT-0001",
+      "step_code": "BLEND",
+      "field_name": "blend time",
+      "value_text": null,
+      "value_num": null,
+      "unit": null,
+      "duration": "00:20:00",
+      "performed_by": "P-OP2",
+      "performed_at": "2026-11-29T16:45:30.5Z",
+      "supersedes_entry_id": 9,
+      "correction_reason": "Timer read 20 min, not 25 min.\nSee log C:\\logs\\blend.txt (µ-balance, café)"
+    },
+    "canonical_text": "canon_v1\ntable=batch.entry\nentry_id=12\nlot_id=SYN-LOT-0001\nstep_code=BLEND\nfield_name=blend time\nvalue_text=\\N\nvalue_num=\\N\nunit=\\N\nduration=P0M0DT1200.000000S\nperformed_by=P-OP2\nperformed_at=2026-11-29T16:45:30.500000Z\nsupersedes_entry_id=9\ncorrection_reason=Timer read 20 min, not 25 min.\\nSee log C:\\\\logs\\\\blend.txt (µ-balance, café)\n",
+    "sha256": "b7da8715cf8b69469d3c2c4b6c6b0edfe70f9748d84ef3368abc70060b8d7324"
+  },
+  {
+    "name": "zero-microseconds",
+    "note": "A timestamp with no sub-second part still carries six fractional digits.",
+    "table": "batch.entry",
+    "row": {
+      "entry_id": 3,
+      "lot_id": "SYN-LOT-0002",
+      "step_code": "WEIGH",
+      "field_name": "magnesium glycinate",
+      "value_text": null,
+      "value_num": "40.980",
+      "unit": "kg",
+      "duration": null,
+      "performed_by": "P-OP2",
+      "performed_at": "2026-11-29T14:03:07Z",
+      "supersedes_entry_id": null,
+      "correction_reason": null
+    },
+    "canonical_text": "canon_v1\ntable=batch.entry\nentry_id=3\nlot_id=SYN-LOT-0002\nstep_code=WEIGH\nfield_name=magnesium glycinate\nvalue_text=\\N\nvalue_num=40.980\nunit=kg\nduration=\\N\nperformed_by=P-OP2\nperformed_at=2026-11-29T14:03:07.000000Z\nsupersedes_entry_id=\\N\ncorrection_reason=\\N\n",
+    "sha256": "4368305ac86bead24a680d507748ccdd4952a391c354fcd72a34801c57c66f56"
+  },
+  {
+    "name": "signature-lot-release",
+    "note": "Lot-level release signature: printed name, UTC time, meaning, bound digest.",
+    "table": "batch.signature",
+    "row": {
+      "signature_id": 5,
+      "lot_id": "SYN-LOT-0001",
+      "target_kind": "lot",
+      "target_entry_id": null,
+      "signer_person_id": "P-QA1",
+      "printed_name": "Robin Okafor (synthetic)",
+      "meaning": "approved for release",
+      "signed_at": "2026-11-29T18:10:02.250000+00:00",
+      "signed_digest": "3b1f0a4d9c2e7f6a8b5d4c3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a",
+      "auth_components": "user_id+password"
+    },
+    "canonical_text": "canon_v1\ntable=batch.signature\nsignature_id=5\nlot_id=SYN-LOT-0001\ntarget_kind=lot\ntarget_entry_id=\\N\nsigner_person_id=P-QA1\nprinted_name=Robin Okafor (synthetic)\nmeaning=approved for release\nsigned_at=2026-11-29T18:10:02.250000Z\nsigned_digest=3b1f0a4d9c2e7f6a8b5d4c3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a\nauth_components=user_id+password\n",
+    "sha256": "3cf89b1e5fd3cd9b3981e819daf95fb634b083c341c3f83c0f529afe9ae29408"
+  },
+  {
+    "name": "lot-header",
+    "note": "Lot row.",
+    "table": "batch.lot",
+    "row": {
+      "lot_id": "SYN-LOT-0001",
+      "product_name": "Magnesium glycinate 200 mg capsules (synthetic)",
+      "master_record_ref": "MMR-SYN-07 rev 3",
+      "opened_by": "P-OP1",
+      "opened_at": "2026-11-29T13:58:00.000250Z"
+    },
+    "canonical_text": "canon_v1\ntable=batch.lot\nlot_id=SYN-LOT-0001\nproduct_name=Magnesium glycinate 200 mg capsules (synthetic)\nmaster_record_ref=MMR-SYN-07 rev 3\nopened_by=P-OP1\nopened_at=2026-11-29T13:58:00.000250Z\n",
+    "sha256": "7892df78a079c79291c978cb2639eafd6b002a5b81505efaba83b45b424276ea"
+  }
+]

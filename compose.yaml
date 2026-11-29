@@ -1,0 +1,41 @@
+# Local reproduction. No port is published: the servers are reachable only from the lab container.
+#   docker compose up -d --wait
+#   docker compose run --rm lab make test
+#   docker compose run --rm lab make drill
+x-pg: &pg
+  build: docker
+  image: part11-lab-pg:16
+  environment:
+    POSTGRES_PASSWORD: local-lab-only
+  healthcheck:
+    test: ["CMD", "pg_isready", "-U", "postgres"]
+    interval: 2s
+    timeout: 3s
+    retries: 30
+  tmpfs:
+    - /var/lib/postgresql/data
+
+services:
+  db:
+    <<: *pg
+  blank:
+    <<: *pg
+  lab:
+    image: part11-lab-pg:16
+    profiles: ["tools"]
+    depends_on:
+      db: { condition: service_healthy }
+      blank: { condition: service_healthy }
+    working_dir: /lab
+    volumes:
+      - .:/lab
+    entrypoint: []
+    command: ["make", "test"]
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: local-lab-only
+      TARGET_PGHOST: blank
+      TARGET_PGUSER: postgres
+      TARGET_PGPASSWORD: local-lab-only
+      LAB_IMAGE: "postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a (+ pgTAP, docker/Dockerfile)"

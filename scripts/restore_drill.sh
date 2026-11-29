@@ -1,0 +1,177 @@
+#!/usr/bin/env bash
+# Restore drill, logical export restore (pg_dump / pg_restore). One script, in order:
+#   1 source database with committed synthetic records      6 roles recreated on a blank instance
+#   2 writes suspended (application role NOLOGIN)            7 restore
+#   3 manifest of chain heads, written outside the database  8 verification BEFORE anything is written
+#   4 pg_dump                                                9 readable export, pgTAP on the copy
+#   5 manifest again: state unchanged during the dump       10 negative controls: a row removed fails
+# Writes out/drill/ and the dated report out/drill/restore-drill-report.md.
+source "$(dirname "$0")/lib.sh"
+: "${TARGET_PGHOST:?set TARGET_PGHOST to a blank PostgreSQL 16 instance}"
+: "${TARGET_PGPORT:=5432}" "${TARGET_PGUSER:=postgres}" "${TARGET_PGPASSWORD:=}"
+SRC_DB=lab_drill
+rm -rf out/drill
+mkdir -p out/drill
+D=out/drill
+RESULTS=$D/results.tsv; STEPS=$D/steps.tsv; ENVF=$D/env.tsv; OBS=$D/observations.tsv
+: > "$RESULTS"; : > "$STEPS"; : > "$ENVF"; : > "$OBS"
+
+step()   { printf '%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >> "$STEPS"; log "$*"; }
+record() { printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$@" >> "$RESULTS"; log "  [$6] $1 $3: $5"; }
+envv()   { printf '%s\t%s\n' "$1" "$2" >> "$ENVF"; }
+obs()    { printf '%s\t%s\n' "$1" "$2" >> "$OBS"; }
+verdict() { [[ "$1" == "$2" ]] && echo PASS || echo FAIL; }
+tgt() { PGHOST="$TARGET_PGHOST" PGPORT="$TARGET_PGPORT" PGUSER="$TARGET_PGUSER" PGPASSWORD="$TARGET_PGPASSWORD" "$@"; }
+sha() { sha256sum "$1" 2>/dev/null | cut -d' ' -f1 || shasum -a 256 "$1" | cut -d' ' -f1; }
+# verify_file <tgt|src> <db> <out>: verify_all against the manifest; prints the overall outcome.
+verify_file() {
+  local where="$1" db="$2" out="$3" runner=()
+  [[ "$where" == tgt ]] && runner=(tgt)
+  ${runner[@]+"${runner[@]}"} "${PSQL[@]}" -At -F ' | ' -d "$db" -v manifest_file="$D/manifest.json" -f scripts/sql/verify_all.sql > "$out"
+  if grep -q ' | anomaly_detected | ' "$out"; then echo anomaly_detected
+  elif grep -q ' | could_not_verify | ' "$out" || [[ ! -s "$out" ]]; then echo could_not_verify
+  else echo verified; fi
+}
+
+envv started_utc "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+envv commit "$(git rev-parse HEAD 2>/dev/null || echo unknown)"
+envv working_tree "$( [[ -z "$(git status --porcelain 2>/dev/null)" ]] && echo clean || echo 'modified (see git status)')"
+envv image "${LAB_IMAGE:-not recorded (set LAB_IMAGE)}"
+envv source_server "$("${PSQL[@]}" -At -d postgres -c 'SELECT version()')"
+envv target_server "$(tgt "${PSQL[@]}" -At -d postgres -c 'SELECT version()')"
+envv pg_dump "$(pg_dump --version)"
+envv pg_restore "$(pg_restore --version)"
+[[ -n "${GITHUB_RUN_ID:-}" ]] && envv ci_run "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+
+# 1 ------------------------------------------------------------------------------------------
+step "source: fresh database $SRC_DB (roles, privileges, migrations as lab_migrator, synthetic people)"
+fresh_db "$SRC_DB"
+"${PSQL[@]}" -d "$SRC_DB" -c "ALTER DATABASE $SRC_DB SET timezone = 'America/Chicago'"
+step "source: synthetic records written through the API as lab_app and committed"
+"${PSQL[@]}" -d "$SRC_DB" -f scripts/seed_synthetic.sql
+counts="$("${PSQL[@]}" -At -d "$SRC_DB" -c "SELECT format('%s lots, %s entries (%s corrections), %s signatures, %s audit events',
+  (SELECT count(*) FROM batch.lot), (SELECT count(*) FROM batch.entry),
+  (SELECT count(*) FROM batch.entry WHERE supersedes_entry_id IS NOT NULL),
+  (SELECT count(*) FROM batch.signature), (SELECT count(*) FROM audit.event))")"
+envv dataset "$counts"
+n_entries="$("${PSQL[@]}" -At -d "$SRC_DB" -c "SELECT count(*) FROM batch.entry")"
+[[ "$n_entries" -gt 0 ]] || die "seed produced no entries"
+
+# 2 ------------------------------------------------------------------------------------------
+step "writes suspended: lab_app set NOLOGIN on the source, its sessions terminated"
+resume_writes() { "${PSQL[@]}" -d postgres -c "ALTER ROLE lab_app LOGIN" >/dev/null 2>&1 || true; }
+trap resume_writes EXIT
+"${PSQL[@]}" -d postgres -c "ALTER ROLE lab_app NOLOGIN" \
+  -c "SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity WHERE usename = 'lab_app'" >/dev/null
+
+# 3 ------------------------------------------------------------------------------------------
+step "manifest (chain heads, row counts) taken on the source and written outside the database"
+"${PSQL[@]}" -At -d "$SRC_DB" -c "SELECT jsonb_pretty(audit.manifest())" > "$D/manifest.json"
+envv manifest_sha256 "$(sha "$D/manifest.json")"
+o="$(verify_file src "$SRC_DB" "$D/verify_source.txt")"
+record D-01 URS-16 "source verifies against its manifest before the dump" verified "$o" "$(verdict "$o" verified)"
+"${PSQL[@]}" -At -F $'\t' -d "$SRC_DB" -f /dev/stdin > "$D/probe_row_text_source.tsv" <<'SQL'
+SELECT entry_id, encode(sha256(convert_to(e::text, 'UTF8')), 'hex') FROM batch.entry e ORDER BY 1;
+SQL
+src_tz="$("${PSQL[@]}" -At -d "$SRC_DB" -c 'SHOW TimeZone')"
+
+# 4 ------------------------------------------------------------------------------------------
+step "pg_dump -Fc of $SRC_DB"
+pg_dump -Fc -d "$SRC_DB" -f "$D/lab_drill.dump"
+envv dump_sha256 "$(sha "$D/lab_drill.dump")"
+
+# 5 ------------------------------------------------------------------------------------------
+same="$("${PSQL[@]}" -At -d "$SRC_DB" -v manifest_file="$D/manifest.json" -f scripts/sql/same_state.sql)"
+record D-02 URS-16 "state unchanged between manifest and dump" "manifest after the dump equals the one before" \
+  "$([[ "$same" == t ]] && echo equal || echo different)" "$(verdict "$same" t)"
+
+# 6 ------------------------------------------------------------------------------------------
+step "target: check the instance is blank"
+blank="$(tgt "${PSQL[@]}" -At -d postgres -c "SELECT (SELECT count(*) FROM pg_roles WHERE rolname LIKE 'lab\_%') + (SELECT count(*) FROM pg_database WHERE datname LIKE 'lab\_%')")"
+record D-03 URS-16 "restore target is a blank instance" "no lab role, no lab database" \
+  "$blank lab roles or databases found" "$(verdict "$blank" 0)"
+[[ "$blank" == 0 ]] || die "the target is not blank (restart it: docker compose restart blank)"
+step "target: roles recreated explicitly from db/roles.sql (pg_dump does not carry roles), lab_app NOLOGIN"
+tgt "${PSQL[@]}" -d postgres -v app_login=NOLOGIN -f db/roles.sql
+tgt "${PSQL[@]}" -d postgres -c "CREATE DATABASE $SRC_DB"
+tgt "${PSQL[@]}" -d "$SRC_DB" -f db/database.sql
+
+# 7 ------------------------------------------------------------------------------------------
+step "pg_restore into the blank instance"
+tgt pg_restore --exit-on-error -d "$SRC_DB" "$D/lab_drill.dump"
+
+# 8 ------------------------------------------------------------------------------------------
+step "restored records verified against the manifest, before anything is written to the copy"
+o="$(verify_file tgt "$SRC_DB" "$D/verify_restored.txt")"
+record D-04 URS-16 "restored records verify against the manifest taken before the dump" verified "$o" "$(verdict "$o" verified)"
+tgt_tz="$(tgt "${PSQL[@]}" -At -d "$SRC_DB" -c 'SHOW TimeZone')"
+tgt "${PSQL[@]}" -At -F $'\t' -d "$SRC_DB" -f /dev/stdin > "$D/probe_row_text_restored.tsv" <<'SQL'
+SELECT entry_id, encode(sha256(convert_to(e::text, 'UTF8')), 'hex') FROM batch.entry e ORDER BY 1;
+SQL
+moved="$(python3 -c 'import sys
+a = dict(l.split("\t") for l in open(sys.argv[1]).read().split("\n") if l)
+b = dict(l.split("\t") for l in open(sys.argv[2]).read().split("\n") if l)
+print(sum(1 for k in a if a[k] != b.get(k)), len(a))' "$D/probe_row_text_source.tsv" "$D/probe_row_text_restored.tsv")"
+obs "Session time zone" "source database default: $src_tz; restored database default: $tgt_tz. pg_dump without --create does not carry ALTER DATABASE ... SET timezone."
+obs "Scenario (a) across this restore" "digests over row::text that change between source and restored copy, default sessions: ${moved% *} of ${moved#* } entries. canon_v1 digests: verified (D-04)."
+
+# 9 ------------------------------------------------------------------------------------------
+step "human-readable export of the restored lot SYN-LOT-0001"
+tgt "${PSQL[@]}" -At -d "$SRC_DB" -c "SELECT batch.export_lot('SYN-LOT-0001')" > "$D/SYN-LOT-0001_restored.txt"
+if grep -q 'corrects entry #' "$D/SYN-LOT-0001_restored.txt" && grep -q '| approved for release |' "$D/SYN-LOT-0001_restored.txt" \
+   && grep -q '| verified | entry #' "$D/SYN-LOT-0001_restored.txt"; then ex=complete; else ex=incomplete; fi
+record D-05 URS-15 "human-readable copy of the restored lot" "content, correction, signatures with name, time, meaning" \
+  "$ex (SYN-LOT-0001_restored.txt)" "$(verdict "$ex" complete)"
+
+step "pgTAP on the restored copy (tests/drill/URS-16_restored_record.sql)"
+tgt "${PSQL[@]}" -d "$SRC_DB" -c "CREATE EXTENSION IF NOT EXISTS pgtap" >/dev/null
+set +e
+tgt env LAB_MANIFEST="$D/manifest.json" pg_prove -v -d "$SRC_DB" tests/drill/URS-16_restored_record.sql > "$D/restored_record.tap" 2>&1
+rc=$?
+set -e
+n_ok="$(grep -cE '^ok [0-9]+' "$D/restored_record.tap" || true)"; n_all="$(grep -cE '^(not )?ok [0-9]+' "$D/restored_record.tap" || true)"
+record D-06 "URS-16, URS-19" "restored-record assertions (pgTAP)" "all pass" "$n_ok/$n_all pass" "$( [[ $rc -eq 0 ]] && echo PASS || echo FAIL)"
+
+# 10 -----------------------------------------------------------------------------------------
+step "negative controls: the same dump with one row removed must fail verification"
+pg_restore -f "$D/lab_drill_plain.sql" "$D/lab_drill.dump"
+sig_id="$("${PSQL[@]}" -At -d "$SRC_DB" -c "SELECT signature_id FROM batch.signature WHERE lot_id = 'SYN-LOT-0001' AND meaning = 'approved for release'")"
+ent_id="$("${PSQL[@]}" -At -d "$SRC_DB" -c "SELECT max(entry_id) FROM batch.entry WHERE lot_id = 'SYN-LOT-0002'")"
+python3 scripts/drop_dump_row.py "$D/lab_drill_plain.sql" batch.signature "$sig_id" > "$D/neg_signature.sql"
+python3 scripts/drop_dump_row.py "$D/lab_drill_plain.sql" batch.entry "$ent_id" > "$D/neg_entry.sql"
+neg() {  # neg <id> <db> <file> <what>
+  local id="$1" db="$2" file="$3" what="$4" o rc
+  tgt "${PSQL[@]}" -d postgres -c "DROP DATABASE IF EXISTS $db" -c "CREATE DATABASE $db"
+  tgt "${PSQL[@]}" -d "$db" -f db/database.sql
+  tgt "${PSQL[@]}" -d "$db" -f "$file" > /dev/null
+  o="$(verify_file tgt "$db" "$D/verify_$db.txt")"
+  record "$id" URS-16 "restore of a dump missing $what" anomaly_detected "$o ($(cut -d'|' -f3 "$D/verify_$db.txt" | grep -v 'events, head' | head -n 2 | tr -s ' ' | paste -sd';' -))" "$(verdict "$o" anomaly_detected)"
+  tgt "${PSQL[@]}" -d "$db" -c "CREATE EXTENSION IF NOT EXISTS pgtap" >/dev/null
+  set +e
+  tgt env LAB_MANIFEST="$D/manifest.json" pg_prove -d "$db" tests/drill/URS-16_restored_record.sql > "$D/restored_record_$db.tap" 2>&1
+  rc=$?
+  set -e
+  record "$id-T" URS-16 "restored-record pgTAP on that copy" "fails" "$( [[ $rc -ne 0 ]] && echo 'fails (exit '$rc')' || echo passes)" "$( [[ $rc -ne 0 ]] && echo PASS || echo FAIL)"
+}
+neg D-07 lab_drill_neg_signature "$D/neg_signature.sql" "the release signature (signature $sig_id)"
+neg D-08 lab_drill_neg_entry "$D/neg_entry.sql" "one entry (entry $ent_id)"
+tgt "${PSQL[@]}" -d postgres -c "DROP DATABASE IF EXISTS lab_drill_neg_signature" -c "DROP DATABASE IF EXISTS lab_drill_neg_entry"
+
+# 11 -----------------------------------------------------------------------------------------
+step "full pgTAP suite on the restored copy (after verification; it writes test data)"
+set +e
+tgt env LAB_SKIP_SETUP=1 LAB_TEST_DB="$SRC_DB" LAB_OUT="$D/suite" bash scripts/run_tests.sh > "$D/suite_on_restored.log" 2>&1
+rc=$?
+set -e
+n_ok="$(grep -cE '^ok [0-9]+' "$D/suite/tests/suite.tap" 2>/dev/null || true)"; n_all="$(grep -cE '^(not )?ok [0-9]+' "$D/suite/tests/suite.tap" 2>/dev/null || true)"
+record D-09 URS-16 "pgTAP suite run on the restored copy" "all pass" "$n_ok/$n_all pass" "$( [[ $rc -eq 0 ]] && echo PASS || echo FAIL)"
+
+step "writes resumed on the source (lab_app LOGIN)"
+resume_writes; trap - EXIT
+login="$("${PSQL[@]}" -At -d postgres -c "SELECT rolcanlogin FROM pg_roles WHERE rolname = 'lab_app'")"
+record D-10 URS-19 "writes resumed on the source after the drill" "lab_app can log in again" \
+  "$([[ "$login" == t ]] && echo yes || echo no)" "$(verdict "$login" t)"
+envv pgtap "$(tgt "${PSQL[@]}" -At -d "$SRC_DB" -c 'SELECT pgtap_version()')"
+envv finished_utc "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+python3 scripts/write_drill_report.py "$D"
