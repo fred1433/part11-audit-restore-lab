@@ -21,7 +21,7 @@ UPDATE batch.entry SET value_num = 4.125 WHERE entry_id = lab_test.entry_of('T10
 SET LOCAL session_replication_role = origin;
 SELECT audit.verify_outcome('T10-LOT') AS o_altered \gset
 ROLLBACK TO SAVEPOINT altered;
-SELECT is(:'o_altered', 'anomaly_detected', 'altered record: anomaly_detected');
+SELECT is(:'o_altered'::text, 'anomaly_detected', 'altered record: anomaly_detected');
 
 SAVEPOINT unknown_form;
 SET LOCAL session_replication_role = replica;
@@ -29,7 +29,7 @@ UPDATE batch.entry SET canon_version = 'canon_v2' WHERE entry_id = lab_test.entr
 SET LOCAL session_replication_role = origin;
 SELECT audit.verify_outcome('T10-LOT') AS o_unknown \gset
 ROLLBACK TO SAVEPOINT unknown_form;
-SELECT is(:'o_unknown', 'could_not_verify',
+SELECT is(:'o_unknown'::text, 'could_not_verify',
   'a row in a canonical form this verifier does not know: could_not_verify, never verified');
 
 SELECT is(audit.verify_outcome('T10-LOT', '{"chains": {}}'::jsonb), 'could_not_verify',

@@ -16,8 +16,8 @@ SELECT lab_test.as_owner(format('UPDATE batch.entry SET value_num = 40.250 WHERE
 SELECT (SELECT value_num::text FROM batch.entry WHERE entry_id = :e1) AS v_owner,
        audit.verify_outcome('T14-LOT', :'m'::jsonb) AS o_owner \gset
 ROLLBACK TO SAVEPOINT owner_bypass;
-SELECT is(:'v_owner', '40.250', 'prevention stops at the owner: with the trigger disabled, its UPDATE goes through');
-SELECT is(:'o_owner', 'anomaly_detected', 'the owner''s change is detected');
+SELECT is(:'v_owner'::text, '40.250', 'prevention stops at the owner: with the trigger disabled, its UPDATE goes through');
+SELECT is(:'o_owner'::text, 'anomaly_detected', 'the owner''s change is detected');
 
 SAVEPOINT replica_delete;
 SET LOCAL session_replication_role = replica;
@@ -25,7 +25,7 @@ DELETE FROM batch.signature WHERE lot_id = 'T14-LOT' AND meaning = 'verified' AN
 SET LOCAL session_replication_role = origin;
 SELECT audit.verify_outcome('T14-LOT', :'m'::jsonb) AS o_delete \gset
 ROLLBACK TO SAVEPOINT replica_delete;
-SELECT is(:'o_delete', 'anomaly_detected', 'a signature deleted with session_replication_role = replica is detected');
+SELECT is(:'o_delete'::text, 'anomaly_detected', 'a signature deleted with session_replication_role = replica is detected');
 
 SAVEPOINT replica_truncate;
 SET LOCAL session_replication_role = replica;
@@ -35,7 +35,7 @@ SELECT (SELECT count(*) FROM batch.signature) AS n_truncate,
        audit.verify_outcome('T14-LOT', :'m'::jsonb) AS o_truncate \gset
 ROLLBACK TO SAVEPOINT replica_truncate;
 SELECT is(:n_truncate::bigint, 0::bigint, 'with replica role, even the TRUNCATE trigger is skipped');
-SELECT is(:'o_truncate', 'anomaly_detected', 'the truncated signatures are detected');
+SELECT is(:'o_truncate'::text, 'anomaly_detected', 'the truncated signatures are detected');
 
 SAVEPOINT rechain;
 SELECT lab_test.rewrite_and_rechain('T14-LOT', :e1, 40.250);
@@ -43,8 +43,8 @@ SELECT (SELECT value_num::text FROM batch.entry WHERE entry_id = :e1) AS v_recha
        audit.verify_outcome('T14-LOT') AS o_internal,
        audit.verify_outcome('T14-LOT', :'m'::jsonb) AS o_manifest \gset
 ROLLBACK TO SAVEPOINT rechain;
-SELECT is(:'v_rechain', '40.250', 'the rewrite took effect');
-SELECT is(:'o_internal', 'verified', 'stated limit: without an external anchor, a recomputed chain agrees with itself');
-SELECT is(:'o_manifest', 'anomaly_detected', 'against the manifest kept outside the database, the recomputed chain is detected');
+SELECT is(:'v_rechain'::text, '40.250', 'the rewrite took effect');
+SELECT is(:'o_internal'::text, 'verified', 'stated limit: without an external anchor, a recomputed chain agrees with itself');
+SELECT is(:'o_manifest'::text, 'anomaly_detected', 'against the manifest kept outside the database, the recomputed chain is detected');
 SELECT * FROM finish();
 ROLLBACK;

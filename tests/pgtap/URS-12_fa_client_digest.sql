@@ -23,7 +23,7 @@ INSERT INTO scenario.client_digest
 SELECT (x ->> 'entry_id')::bigint, x ->> 'digest' FROM jsonb_array_elements(:'client_digests'::jsonb) x;
 
 \set node_vector `node tests/scenarios/node_client_digest.mjs --vector canon/canon_v1_vectors.json zero-microseconds`
-SELECT is(:'node_vector', (SELECT v ->> 'sha256' FROM jsonb_array_elements(:'vectors'::jsonb) v
+SELECT is(:'node_vector'::text, (SELECT v ->> 'sha256' FROM jsonb_array_elements(:'vectors'::jsonb) v
                             WHERE v ->> 'name' = 'zero-microseconds'),
   'control: the client code matches canon_v1 when a timestamp has no sub-millisecond digits');
 SELECT ok(NOT EXISTS (SELECT 1 FROM pg_proc p WHERE p.pronamespace = 'batch'::regnamespace
