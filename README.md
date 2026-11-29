@@ -23,7 +23,7 @@ Four things to check first:
   in-database verifier were both altered is caught by it, while the replaced verifier says
   `verified` (drill trial D-11).
 - **Requirement, test and executed result are linked.** [Traceability matrix](reports/traceability-matrix.md)
-  and [restore drill record](reports/restore-drill-2026-11-29.md), both from CI run [RUNID](https://github.com/fred1433/part11-audit-restore-lab/actions/runs/RUNID).
+  and [restore drill record](reports/restore-drill-2026-11-29.md), both from CI run [46274526715](https://github.com/fred1433/part11-audit-restore-lab/actions/runs/46274526715).
   A requirement is PASS there only when every piece of evidence it declares in
   [`requirements.yaml`](requirements.yaml) is present, complete and passed.
 
@@ -133,9 +133,9 @@ flowchart TD
 
 The record of the CI run is committed: [reports/restore-drill-2026-11-29.md](reports/restore-drill-2026-11-29.md)
 (environment pinned: commit, PostgreSQL version, image digest; then requirement, trial, expected,
-obtained, verdict). It tested commit `TESTEDSHA`; `reports/` is committed so that a reader sees the
+obtained, verdict). It tested commit `c54d9ab`; `reports/` is committed so that a reader sees the
 executed evidence without running anything, and the commit that added it changed only `reports/`
-and links in this README. Raw outputs of that run are in `reports/ci-run-RUNID/`; every CI run
+and links in this README. Raw outputs of that run are in `reports/ci-run-46274526715/`; every CI run
 regenerates them as the `evidence` artifact. The readable copy of the restored lot is
 [reports/SYN-LOT-0001_restored.txt](reports/SYN-LOT-0001_restored.txt).
 

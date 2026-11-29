@@ -1,0 +1,14 @@
+2026-11-29T14:45:36Z	source: fresh database lab_drill (roles, privileges, migrations as lab_migrator, synthetic people)
+2026-11-29T14:45:36Z	source: synthetic records written through the API by a lab_app connection, committed
+2026-11-29T14:45:36Z	writes suspended: lab_app set NOLOGIN on the source, its sessions terminated (lab freeze)
+2026-11-29T14:45:36Z	manifest (chain heads, counts, reference digests) taken on the source, written outside the database
+2026-11-29T14:45:37Z	pg_dump -Fc of lab_drill
+2026-11-29T14:45:37Z	writes resumed on the source (lab_app LOGIN), right after the stability check
+2026-11-29T14:45:37Z	target: check the instance is blank
+2026-11-29T14:45:37Z	target: roles recreated explicitly from db/roles.sql (pg_dump does not carry roles), lab_app NOLOGIN
+2026-11-29T14:45:37Z	pg_restore into the blank instance
+2026-11-29T14:45:37Z	restored records verified against the manifest, before anything is written: external verifier, then in-database
+2026-11-29T14:45:37Z	human-readable export of the restored lot SYN-LOT-0001
+2026-11-29T14:45:37Z	pgTAP on the restored copy (tests/drill/URS-16_restored_record.sql)
+2026-11-29T14:45:37Z	negative controls: altered copies of the same dump must fail verification
+2026-11-29T14:45:40Z	full pgTAP suite on the restored copy (after verification; it writes test data)

@@ -1,2 +1,0 @@
-SYN-LOT-0001 | verified | chain: 11 events, head seq 11 843c88f86a32, matches the external manifest
-SYN-LOT-0002 | verified | chain: 5 events, head seq 5 4a2ae28b3b6d, matches the external manifest

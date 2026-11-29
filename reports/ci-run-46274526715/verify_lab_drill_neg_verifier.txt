@@ -1,0 +1,2 @@
+SYN-LOT-0001 | verified | chain: head seq 11 3780ef511ad0 matches the external manifest
+SYN-LOT-0002 | verified | chain: head seq 5 e0b10dd16a25 matches the external manifest

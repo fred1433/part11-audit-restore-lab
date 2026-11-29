@@ -1,0 +1,234 @@
+tests/pgtap/URS-01_append_only.sql .............. 
+1..9
+ok 1 - lab_app cannot UPDATE a batch record entry
+ok 2 - lab_app cannot DELETE a batch record entry
+ok 3 - lab_app cannot TRUNCATE signatures
+ok 4 - lab_app cannot UPDATE a signature
+ok 5 - the table owner's UPDATE is refused by the append-only trigger
+ok 6 - the table owner's DELETE is refused by the append-only trigger
+ok 7 - the table owner's TRUNCATE is refused by the statement trigger
+ok 8 - the audit trail refuses UPDATE from its owner
+ok 9 - the record still verifies against the manifest taken before the refused attempts
+ok
+tests/pgtap/URS-02_corrections.sql .............. 
+1..11
+ok 1 - a correction with an empty reason is refused
+ok 2 - a correction with a blank reason is refused
+ok 3 - a correction without a reason is refused
+ok 4 - a reason made of a no-break space (U+00A0) is refused
+ok 5 - a reason made of other spaces (em space, tab, line feed, ideographic space) is refused
+ok 6 - the correction cites the entry it replaces
+ok 7 - the original value is still stored, unchanged
+ok 8 - an entry already corrected cannot be corrected again
+ok 9 - the human-readable copy still shows the original entry, marked superseded
+ok 10 - the human-readable copy shows the correction and its reason, quoted
+ok 11 - a record with a correction verifies
+ok
+tests/pgtap/URS-03_audit_by_database.sql ........ 
+1..9
+ok 1 - one audit event for every record row, written by triggers
+ok 2 - the entry and its audit event were written by the same transaction
+ok 3 - the audit event records the login role of the session (session_user), here the application login
+ok 4 - a rolled-back operation leaves neither a record nor an audit event
+ok 5 - lab_app cannot insert into the audit trail
+ok 6 - lab_app cannot call the audit append function
+ok 7 - lab_app cannot UPDATE the audit trail
+ok 8 - lab_app cannot DELETE from the audit trail
+ok 9 - audit timestamps come from the database clock and never precede the record they describe
+ok
+tests/pgtap/URS-04_server_clock.sql ............. 
+1..6
+ok 1 - performed_at is the server time of the write
+ok 2 - a timestamp supplied by a direct writer is replaced by the server clock
+ok 3 - a digest and a printed name supplied by a direct writer are replaced
+ok 4 - no batch API function takes a timestamp from the client
+ok 5 - performed_at is timestamptz
+ok 6 - signed_at is timestamptz
+ok
+tests/pgtap/URS-05_signature_manifestation.sql .. 
+1..5
+ok 1 - the release signature carries the printed name from the person record
+ok 2 - the human-readable copy shows name, date and time (UTC) and meaning of the release
+ok 3 - every signature of the lot appears in the human-readable copy with name, time and meaning
+ok 4 - the client cannot supply the printed name or the signing time
+ok 5 - no signature lacks a name, a time or a meaning
+ok
+tests/pgtap/URS-06_signature_binding.sql ........ 
+1..6
+ok 1 - a signature presented with the digest of other content is refused
+ok 2 - a review over a record that changed since it was displayed is refused
+ok 3 - content changed after signing: the signature is reported as no longer matching
+ok 4 - a signature copied onto another entry is reported
+ok 5 - a corrected (superseded) entry can no longer be signed
+ok 6 - after the refused attempts the record verifies
+ok
+tests/pgtap/URS-07_two_components.sql ........... 
+1..7
+ok 1 - a wrong password is refused
+ok 2 - an unknown user ID is refused
+ok 3 - a signature with the user ID alone (no password) is refused
+ok 4 - a signature with the password alone (no user ID) is refused
+ok 5 - passwords are stored only as bcrypt hashes (pgcrypto), never in clear
+ok 6 - lab_app cannot read the credential table
+ok 7 - a deactivated user ID can no longer sign
+ok
+tests/pgtap/URS-08_release_rule.sql ............. 
+1..13
+ok 1 - no release without a quality review
+ok 2 - an operator who is not quality personnel cannot review
+ok 3 - a quality person who performed an entry of the lot cannot review it
+ok 4 - a quality person who performed no entry reviews the lot
+ok 5 - a person who performed an entry cannot release the lot
+ok 6 - release signed by a person different from every operator
+ok 7 - the lot is released
+ok 8 - a lot has one release decision
+ok 9 - persons are compared, not accounts: another user ID of the same person is refused
+ok 10 - reviewed while the review covers the record
+ok 11 - after a correction the status says review required, by the same condition that blocks release
+ok 12 - a correction after the review blocks release until the record is reviewed again
+ok 13 - the re-review waits for the corrected weighing to be verified by a second person
+ok
+tests/pgtap/URS-09_weigh_verification.sql ....... 
+1..5
+ok 1 - the person who weighed cannot verify the weighing
+ok 2 - the review is refused while a weighing lacks its verification
+ok 3 - a second person verifies the weighing
+ok 4 - the verification records the verifier, distinct from the weigher
+ok 5 - the review proceeds once every weighing is verified
+ok
+tests/pgtap/URS-10_canonical_form.sql ........... 
+1..28
+ok 1 - vector entry-basic (batch.entry): canonical bytes as specified
+ok 2 - vector entry-numeric-scale (batch.entry): canonical bytes as specified
+ok 3 - vector entry-empty-string (batch.entry): canonical bytes as specified
+ok 4 - vector entry-correction-escapes (batch.entry): canonical bytes as specified
+ok 5 - vector zero-microseconds (batch.entry): canonical bytes as specified
+ok 6 - vector signature-lot-release (batch.signature): canonical bytes as specified
+ok 7 - vector lot-header (batch.lot): canonical bytes as specified
+ok 8 - vector entry-interval-components (batch.entry): canonical bytes as specified
+ok 9 - vector event-first-of-chain (audit.event): canonical bytes as specified
+ok 10 - vector event-linked (audit.event): canonical bytes as specified
+ok 11 - vector lot-snapshot (batch.lot_snapshot): canonical bytes as specified
+ok 12 - vector person (batch.person): canonical bytes as specified
+ok 13 - vector entry-basic: sha256 as written in the vector file
+ok 14 - vector entry-numeric-scale: sha256 as written in the vector file
+ok 15 - vector entry-empty-string: sha256 as written in the vector file
+ok 16 - vector entry-correction-escapes: sha256 as written in the vector file
+ok 17 - vector zero-microseconds: sha256 as written in the vector file
+ok 18 - vector signature-lot-release: sha256 as written in the vector file
+ok 19 - vector lot-header: sha256 as written in the vector file
+ok 20 - vector entry-interval-components: sha256 as written in the vector file
+ok 21 - vector event-first-of-chain: sha256 as written in the vector file
+ok 22 - vector event-linked: sha256 as written in the vector file
+ok 23 - vector lot-snapshot: sha256 as written in the vector file
+ok 24 - vector person: sha256 as written in the vector file
+ok 25 - untouched record: verified
+ok 26 - altered record: anomaly_detected
+ok 27 - a row in a canonical form this verifier does not know: could_not_verify, never verified
+ok 28 - a chain the external manifest does not cover: could_not_verify
+ok
+tests/pgtap/URS-11_fa_session_formatting.sql .... 
+1..4
+ok 1 - in the writer's own session (America/Chicago) the untouched record verifies
+ok 2 - verifier session in UTC: the untouched record verifies
+ok 3 - writer's time zone but another DateStyle and IntervalStyle: the untouched record verifies
+ok 4 - from that verified state, a real alteration is caught
+ok
+tests/pgtap/URS-12_fa_client_digest.sql ......... 
+1..4
+ok 1 - control: the client code matches canon_v1 when a timestamp has no sub-millisecond digits
+ok 2 - no API function accepts a record digest from the client
+ok 3 - untouched record verifies (digests compared at microsecond precision)
+ok 4 - from a state the verifier under test calls verified, a real alteration is caught
+ok
+tests/pgtap/URS-13_fa_concurrent_append.sql ..... 
+1..4
+ok 1 - two concurrent writers leave one unbroken chain (untouched)
+ok 2 - no two events share a sequence number
+ok 3 - observed: the second writer waits for the lock (fixed), or does not (naive)
+ok 4 - on a chain written one append at a time, which the implementation under test verifies, a removed event is caught
+ok
+tests/pgtap/URS-14_privileged_bypass.sql ........ 
+1..9
+ok 1 - prevention stops at the owner: with the trigger disabled, its UPDATE goes through
+ok 2 - the owner's change is detected
+ok 3 - a signature deleted with session_replication_role = replica is detected
+ok 4 - with replica role, even the TRUNCATE trigger is skipped
+ok 5 - the truncated signatures are detected
+ok 6 - the rewrite took effect
+ok 7 - stated limit: internal checks see a recomputed chain as consistent (and never call that verified)
+ok 8 - against the manifest kept outside the database, the recomputed chain is detected
+ok 9 - stated limit: a manifest taken after the rewrite describes the rewritten state and cannot see it
+ok
+tests/pgtap/URS-15_privilege_boundary.sql ....... 
+1..14
+ok 1 - the owner role cannot log in
+ok 2 - every table, index and sequence belongs to lab_owner
+ok 3 - every function belongs to lab_owner
+ok 4 - lab_app is not a member of the owner or the migration role
+ok 5 - lab_migrator must SET ROLE lab_owner explicitly (membership without inherited privileges)
+ok 6 - lab_app holds no INSERT, UPDATE, DELETE or TRUNCATE on any record or audit table
+ok 7 - lab_app cannot insert an entry directly, around the rules
+ok 8 - every SECURITY DEFINER function pins its search_path
+ok 9 - PUBLIC cannot execute any SECURITY DEFINER function
+ok 10 - lab_app can neither SET ROLE to the owner nor use its privileges
+ok 11 - the readable copy keeps the days and months of a duration
+ok 12 - the readable copy keeps fractions of a second
+ok 13 - a free-text value that imitates a signature line does not become a line of the copy
+ok 14 - the value is shown quoted, its line breaks escaped
+ok
+tests/pgtap/URS-21_concurrent_rules.sql ......... 
+1..10
+ok 1 - in each race the second session was seen waiting for the lock held by the first
+ok 2 - race 1: a release signed while an entry is being recorded is refused once the entry commits
+ok 3 - race 1: that lot is not released; its review no longer covers it
+ok 4 - race 2: an entry recorded while the lot is being released is refused once the release commits
+ok 5 - race 2: no event follows the release decision
+ok 6 - race 2: the lot is released
+ok 7 - race 3: a review computed before a concurrent entry is refused: the record it was shown is no longer current
+ok 8 - race 4: verifying a weighing while it is being corrected is refused once the correction commits
+ok 9 - race 4: no verification signature sits on a superseded entry
+ok 10 - all four lots verify against a manifest taken after the races (no alarm created by the races)
+ok
+tests/pgtap/URS-22_writes_outside_api.sql ....... 
+1..9
+ok 1 - the owner (migration login after SET ROLE) cannot insert a release signature directly
+ok 2 - nor can a superuser session
+ok 3 - the owner cannot insert an audit event
+ok 4 - the owner cannot move a chain head
+ok 5 - the lot is still open
+ok 6 - stated limit: with the guard triggers disabled, the owner's forged release goes through
+ok 7 - the verifier flags it, even without the manifest: written by session lab_migrator, not the application login
+ok 8 - the rule re-check flags a release that no review covers
+ok 9 - with every trigger of the table disabled, the forged signature has no audit event and is flagged
+ok
+tests/pgtap/URS-23_verifier_inputs.sql .......... 
+1..13
+ok 1 - untouched lot, valid manifest: verified
+ok 2 - no manifest: could_not_verify, never verified
+ok 3 - a manifest without its table counts: could_not_verify
+ok 4 - an incomplete manifest for a chain that does not exist: could_not_verify
+ok 5 - a chain found nowhere: could_not_verify
+ok 6 - a chain head row moved back after the manifest: anomaly_detected
+ok 7 - a chain head row deleted: anomaly_detected
+ok 8 - only the row_digest column of an entry changed: anomaly_detected
+ok 9 - a lot with no chain head and no events, found in batch.lot: anomaly_detected
+ok 10 - verify_all without a manifest: could_not_verify
+ok 11 - internal checks alone never say verified
+ok 12 - the readable copy says its integrity line comes from internal checks only
+ok 13 - the verification functions have no default for the manifest
+ok
+tests/pgtap/URS-24_identities.sql ............... 
+1..8
+ok 1 - after a privileged rename, the readable copy still shows the name recorded at the time
+ok 2 - the rename is detected: the people reference set differs from the manifest
+ok 3 - a password reset by the owner is detected against the manifest
+ok 4 - user IDs removed with triggers off: detected by count and by content
+ok 5 - a migration removed from the ledger: detected
+ok 6 - an entry keeps the printed name of its performer as written
+ok 7 - a lot keeps the printed name of the person who opened it
+ok 8 - untouched: every chain, table count and reference set verifies
+ok
+All tests successful.
+Files=19, Tests=174,  5 wallclock secs ( 0.08 usr  0.03 sys +  0.20 cusr  0.15 csys =  0.46 CPU)
+Result: PASS

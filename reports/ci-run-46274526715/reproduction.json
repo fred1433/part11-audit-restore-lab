@@ -1,31 +1,35 @@
 {
   "URS-11": {
+    "as_expected": true,
     "failed": [
       "verifier session in UTC: the untouched record verifies",
       "writer's time zone but another DateStyle and IntervalStyle: the untouched record verifies"
     ],
     "passed": [
       "in the writer's own session (America/Chicago) the untouched record verifies",
-      "a real alteration is still caught"
+      "from that verified state, a real alteration is caught"
     ]
   },
   "URS-12": {
+    "as_expected": true,
     "failed": [
       "untouched record verifies (digests compared at microsecond precision)"
     ],
     "passed": [
       "control: the client code matches canon_v1 when a timestamp has no sub-millisecond digits",
       "no API function accepts a record digest from the client",
-      "a real alteration is still caught"
+      "from a state the verifier under test calls verified, a real alteration is caught"
     ]
   },
   "URS-13": {
+    "as_expected": true,
     "failed": [
       "two concurrent writers leave one unbroken chain (untouched)",
       "no two events share a sequence number"
     ],
     "passed": [
-      "removing an event is still caught"
+      "observed: the second writer waits for the lock (fixed), or does not (naive)",
+      "on a chain written one append at a time, which the implementation under test verifies, a removed event is caught"
     ]
   }
 }
