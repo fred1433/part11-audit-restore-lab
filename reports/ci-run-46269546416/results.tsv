@@ -1,0 +1,12 @@
+D-01	URS-16	source verifies against its manifest before the dump	verified	verified	PASS
+D-02	URS-16	state unchanged between manifest and dump	manifest after the dump equals the one before	equal	PASS
+D-03	URS-16	restore target is a blank instance	no lab role, no lab database	0 lab roles or databases found	PASS
+D-04	URS-16	restored records verify against the manifest taken before the dump	verified	verified	PASS
+D-05	URS-15	human-readable copy of the restored lot	content, correction, signatures with name, time, meaning	complete (SYN-LOT-0001_restored.txt)	PASS
+D-06	URS-16, URS-19	restored-record assertions (pgTAP)	all pass	7/7 pass	PASS
+D-07	URS-16	restore of a dump missing the release signature (signature 4)	anomaly_detected	anomaly_detected: SYN-LOT-0001: batch.signature 4: row audited at seq 11 is missing; manifest: 6 entries and 3 signatures; the manifest recorded 6 and 4 / (table batch.signature): 4 rows; the manifest recorded 5	PASS
+D-07-T	URS-16	restored-record pgTAP on that copy	fails	fails (exit 1)	PASS
+D-08	URS-16	restore of a dump missing one entry (entry 9)	anomaly_detected	anomaly_detected: SYN-LOT-0002: batch.entry 9: row audited at seq 5 is missing; manifest: 2 entries and 1 signatures; the manifest recorded 3 and 1 / (table batch.entry): 8 rows; the manifest recorded 9	PASS
+D-08-T	URS-16	restored-record pgTAP on that copy	fails	fails (exit 1)	PASS
+D-09	URS-16	pgTAP suite run on the restored copy	all pass	113/113 pass	PASS
+D-10	URS-19	writes resumed on the source after the drill	lab_app can log in again	yes	PASS

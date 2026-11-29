@@ -1,0 +1,3 @@
+SYN-LOT-0001 | anomaly_detected | batch.signature 4: row audited at seq 11 is missing; manifest: 6 entries and 3 signatures; the manifest recorded 6 and 4
+SYN-LOT-0002 | verified | chain: 5 events, head seq 5 4a2ae28b3b6d, matches the external manifest
+(table batch.signature) | anomaly_detected | 4 rows; the manifest recorded 5

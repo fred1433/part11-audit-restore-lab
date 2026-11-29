@@ -1,0 +1,28 @@
+{
+    "chains": {
+        "SYN-LOT-0001": {
+            "events": 11,
+            "entries": 6,
+            "head_seq": 11,
+            "head_hash": "843c88f86a32b2e7e4cec65898c9cdd56db00850e378254b1b033e925ab9a342",
+            "signatures": 4
+        },
+        "SYN-LOT-0002": {
+            "events": 5,
+            "entries": 3,
+            "head_seq": 5,
+            "head_hash": "4a2ae28b3b6da8c441d059fc70262d4de227215cc41fcfaa74a8bbf5d05e0dcb",
+            "signatures": 1
+        }
+    },
+    "tables": {
+        "batch.lot": 2,
+        "audit.event": 16,
+        "batch.entry": 9,
+        "batch.person": 4,
+        "batch.signature": 5
+    },
+    "database": "lab_drill",
+    "taken_at": "2026-11-29T13:50:58.796078Z",
+    "canon_version": "canon_v1"
+}

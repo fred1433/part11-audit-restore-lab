@@ -18,7 +18,7 @@ Three things to check first:
   long transaction can come before the action it stamps. No API function takes a time from the
   client (`URS-04`).
 - **Requirement, test and executed result are linked.** [Traceability matrix](reports/traceability-matrix.md)
-  and [restore drill record](reports/restore-drill-RUNDATE.md), both from CI run [RUNID](RUNURL).
+  and [restore drill record](reports/restore-drill-2026-11-29.md), both from CI run [46269546416](https://github.com/fred1433/part11-audit-restore-lab/actions/runs/46269546416).
 
 ## 1. The anomaly, reproduced
 
@@ -104,9 +104,11 @@ flowchart LR
   D --> N[same dump minus one signature,<br/>minus one entry: must fail]
 ```
 
-The record of the CI run is committed: [reports/restore-drill-RUNDATE.md](reports/restore-drill-RUNDATE.md)
+The record of the CI run is committed: [reports/restore-drill-2026-11-29.md](reports/restore-drill-2026-11-29.md)
 (environment pinned: commit, PostgreSQL version, image digest; then requirement, trial, expected,
-obtained, verdict). The readable copy of the restored lot is
+obtained, verdict). It tested commit `b24f809`; the commit that added it changed only `reports/`
+and links in this README. Raw outputs of that run are in `reports/ci-run-46269546416/`; every CI
+run regenerates them as the `evidence` artifact. The readable copy of the restored lot is
 [reports/SYN-LOT-0001_restored.txt](reports/SYN-LOT-0001_restored.txt). Cloud SQL point-in-time
 recovery, which creates a new instance, is in the [runbook](docs/runbook.md) and was not executed
 here.
