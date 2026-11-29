@@ -94,14 +94,14 @@ Tests run with the application's real privileges: `lab_test.as_role()` switches 
 
 ```mermaid
 flowchart LR
-  A[source: committed synthetic lots,<br/>signatures, a correction] --> B[writes suspended<br/>lab_app NOLOGIN]
-  B --> C[manifest of chain heads<br/>written outside the database]
-  C --> D[pg_dump -Fc<br/>manifest unchanged after]
-  D --> E[blank instance:<br/>roles recreated explicitly]
-  E --> F[pg_restore]
-  F --> G[verify against the manifest<br/>before anything is written]
-  G --> H[readable export,<br/>pgTAP on the copy]
-  D --> N[same dump minus one signature,<br/>minus one entry: must fail]
+  A["source: committed synthetic lots,<br/>signatures, a correction"] --> B["writes suspended<br/>lab_app NOLOGIN"]
+  B --> C["manifest of chain heads<br/>written outside the database"]
+  C --> D["pg_dump -Fc<br/>manifest unchanged after"]
+  D --> E["blank instance:<br/>roles recreated explicitly"]
+  E --> F["pg_restore"]
+  F --> G["verify against the manifest<br/>before anything is written"]
+  G --> H["readable export,<br/>pgTAP on the copy"]
+  D --> N["same dump minus one signature,<br/>minus one entry: must fail"]
 ```
 
 The record of the CI run is committed: [reports/restore-drill-2026-11-29.md](reports/restore-drill-2026-11-29.md)
