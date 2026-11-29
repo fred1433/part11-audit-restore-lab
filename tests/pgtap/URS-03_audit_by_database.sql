@@ -1,21 +1,25 @@
 -- URS-03  The audit trail is written by the database (triggers), in the same transaction as
 --         the operation, and the application role cannot write to it.
 \i tests/lib/begin.sql
-SELECT plan(8);
+SELECT plan(9);
+\o /dev/null
 SELECT lab_test.make_lot('T03-LOT');
+\o
 
 SELECT is((SELECT count(*) FROM audit.event WHERE chain_id = 'T03-LOT'),
           (SELECT 1 + (SELECT count(*) FROM batch.entry WHERE lot_id = 'T03-LOT')
                     + (SELECT count(*) FROM batch.signature WHERE lot_id = 'T03-LOT')),
   'one audit event for every record row, written by triggers');
 
-SELECT lab_test.rec('T03-LOT', 'op.patel', 'IPC', 'moisture', NULL, 3.1, '%', NULL) AS e \gset
+SELECT lab_test.rec('T03-LOT', 'op.patel', 'IPC', 'moisture', NULL, 3.1, 'pct', NULL) AS e \gset
 SELECT is((SELECT xmin::text FROM batch.entry WHERE entry_id = :e),
           (SELECT xmin::text FROM audit.event WHERE row_table = 'batch.entry' AND row_key = :'e'),
   'the entry and its audit event were written by the same transaction');
+SELECT is((SELECT db_session FROM audit.event WHERE row_table = 'batch.entry' AND row_key = :'e'), 'lab_app',
+  'the audit event records the login role of the session (session_user), here the application login');
 
 SAVEPOINT before_rollback;
-SELECT lab_test.rec('T03-LOT', 'op.patel', 'IPC', 'moisture', NULL, 3.2, '%', NULL) AS e2 \gset
+SELECT lab_test.rec('T03-LOT', 'op.patel', 'IPC', 'moisture', NULL, 3.2, 'pct', NULL) AS e2 \gset
 ROLLBACK TO SAVEPOINT before_rollback;
 SELECT ok(NOT EXISTS (SELECT 1 FROM batch.entry WHERE entry_id = :e2)
           AND NOT EXISTS (SELECT 1 FROM audit.event WHERE row_table = 'batch.entry' AND row_key = :'e2'),

@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Full pgTAP suite on a fresh database, then the reproduction run: the three false-alarm
-# scenarios against their naive implementations, which must fail.
+# Full pgTAP suite on a fresh database, then the reproduction run: the three scenarios against
+# their naive implementations, which must fail exactly where expected.
 source "$(dirname "$0")/lib.sh"
 DB="${LAB_TEST_DB:-lab_test}"
 OUT="$LAB_OUT/tests"; mkdir -p "$OUT"
+printf '{"commit": "%s", "started_utc": "%s"}\n' "$(git rev-parse HEAD 2>/dev/null || echo unknown)" \
+  "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$OUT/run.json"
 
 if [[ "${LAB_SKIP_SETUP:-0}" != 1 ]]; then
   log "fresh database $DB"

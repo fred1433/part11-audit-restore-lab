@@ -2,7 +2,10 @@
 --         and the trigger refuses the owner too (defence in depth).
 \i tests/lib/begin.sql
 SELECT plan(9);
+\o /dev/null
 SELECT lab_test.make_lot('T01-LOT');
+\o
+SELECT audit.manifest() AS m \gset
 
 SELECT throws_ok($$SELECT lab_test.app('UPDATE batch.entry SET value_num = 1 WHERE lot_id = ''T01-LOT''')$$,
   '42501', NULL, 'lab_app cannot UPDATE a batch record entry');
@@ -22,6 +25,7 @@ SELECT throws_ok($$SELECT lab_test.as_owner('TRUNCATE batch.signature')$$,
 SELECT throws_ok($$SELECT lab_test.as_owner('UPDATE audit.event SET row_digest = ''x'' WHERE chain_id = ''T01-LOT''')$$,
   'LB001', NULL, 'the audit trail refuses UPDATE from its owner');
 
-SELECT is(audit.verify_outcome('T01-LOT'), 'verified', 'the record still verifies after every refused attempt');
+SELECT is(audit.verify_outcome('T01-LOT', :'m'::jsonb), 'verified',
+  'the record still verifies against the manifest taken before the refused attempts');
 SELECT * FROM finish();
 ROLLBACK;

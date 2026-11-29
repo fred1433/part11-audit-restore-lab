@@ -11,6 +11,7 @@
 --              application process or worker can connect to the restored copy.
 -- environment:
 --   LAB_MIGRATOR_PASSWORD  password for lab_migrator (required).
+--   LAB_APP_PASSWORD       password for lab_app (optional; the drill seed logs in with it).
 
 \set ON_ERROR_STOP 1
 \getenv migrator_password LAB_MIGRATOR_PASSWORD
@@ -19,6 +20,7 @@
   \echo 'LAB_MIGRATOR_PASSWORD is not set'
   \quit 3
 \endif
+\getenv app_password LAB_APP_PASSWORD
 \if :{?app_login}
 \else
   \set app_login LOGIN
@@ -34,6 +36,9 @@ SELECT 'CREATE ROLE lab_app NOLOGIN'
 ALTER ROLE lab_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
 ALTER ROLE lab_migrator LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD :'migrator_password';
 ALTER ROLE lab_app :app_login NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+\if :{?app_password}
+ALTER ROLE lab_app PASSWORD :'app_password';
+\endif
 
 -- PostgreSQL 16 syntax: membership without inherited privileges, SET ROLE allowed.
 GRANT lab_owner TO lab_migrator WITH INHERIT FALSE, SET TRUE;

@@ -5,9 +5,17 @@ SET ROLE lab_owner;
 -- Error codes raised by the rules:
 --   LB001 append-only violation          LB002 authentication failed
 --   LB003 business rule refused          LB004 signed content does not match
---   LB005 correction refused
+--   LB005 correction refused             LB006 write outside the API (tg_guard)
+--
+-- Concurrency: every function that writes to a lot first locks the lot's chain head row
+-- (batch.lock_lot), then checks its rules and computes digests. Two writers to one lot are
+-- serialised before any rule is read, so a rule is never checked against a state that another
+-- transaction is about to change (tests/pgtap/URS-21_concurrent_rules.sql).
 
 -- Both identification components are checked on every call (no session shortcut).
+-- SIMULATION ONLY: a password passed as a SQL argument can surface in pg_stat_activity, in
+-- statement logs and in database audit logs. In production, identity is checked by an identity
+-- provider outside the database, never by a password given to a PostgreSQL function.
 CREATE FUNCTION batch.authenticate(p_user text, p_password text) RETURNS text
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE v_person text;
@@ -21,6 +29,16 @@ BEGIN
     RAISE EXCEPTION 'authentication failed' USING ERRCODE = 'LB002';
   END IF;
   RETURN v_person;
+END $$;
+
+-- Lock the lot's chain head for the rest of the transaction. The row exists from open_lot on.
+CREATE FUNCTION batch.lock_lot(p_lot text) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+  PERFORM 1 FROM audit.chain_head WHERE chain_id = p_lot FOR UPDATE;
+  IF NOT FOUND OR NOT EXISTS (SELECT 1 FROM batch.lot WHERE lot_id = p_lot) THEN
+    RAISE EXCEPTION 'unknown lot %', p_lot USING ERRCODE = 'LB003';
+  END IF;
 END $$;
 
 CREATE FUNCTION batch.is_superseded(p_entry bigint) RETURNS boolean
@@ -77,13 +95,34 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
   SELECT row_digest FROM batch.entry WHERE entry_id = p_entry
 $$;
 
+-- One condition, used by the release rule and by the status: the latest quality review covers
+-- the record as it stands (after it, nothing but lot-level signatures).
+CREATE FUNCTION batch.review_covers_current(p_lot text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  WITH review AS (
+    SELECT max(ev.chain_seq) AS seq
+      FROM batch.signature s
+      JOIN audit.event ev ON ev.row_table = 'batch.signature' AND ev.row_key = s.signature_id::text
+     WHERE s.lot_id = p_lot AND s.meaning = 'reviewed')
+  SELECT (SELECT seq FROM review) IS NOT NULL
+     AND NOT EXISTS (
+       SELECT 1 FROM audit.event ev
+        WHERE ev.chain_id = p_lot AND ev.chain_seq > (SELECT seq FROM review)
+          AND (ev.row_table = 'batch.entry'
+               OR EXISTS (SELECT 1 FROM batch.signature s2
+                           WHERE ev.row_table = 'batch.signature' AND s2.signature_id = ev.row_key::bigint
+                             AND s2.target_kind = 'entry')))
+$$;
+
 CREATE FUNCTION batch.open_lot(p_user text, p_password text, p_lot text, p_product text,
                                p_master_record text) RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE v_person text := batch.authenticate(p_user, p_password);
 BEGIN
-  INSERT INTO batch.lot (lot_id, product_name, master_record_ref, opened_by, opened_at, row_digest, canon_version)
-  VALUES (p_lot, p_product, p_master_record, v_person, clock_timestamp(), '', '');
+  -- No lock to take: the lot's primary key serialises two openings of the same lot.
+  INSERT INTO batch.lot (lot_id, product_name, master_record_ref, opened_by, opened_by_name, opened_at,
+                         row_digest, canon_version)
+  VALUES (p_lot, p_product, p_master_record, v_person, '', clock_timestamp(), '', '');
   RETURN p_lot;
 END $$;
 
@@ -95,16 +134,14 @@ DECLARE
   v_person text := batch.authenticate(p_user, p_password);
   v_id bigint;
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM batch.lot WHERE lot_id = p_lot) THEN
-    RAISE EXCEPTION 'unknown lot %', p_lot USING ERRCODE = 'LB003';
-  END IF;
+  PERFORM batch.lock_lot(p_lot);
   IF batch.lot_decided(p_lot) THEN
     RAISE EXCEPTION 'lot % already has a release decision; it takes no new entries', p_lot USING ERRCODE = 'LB003';
   END IF;
   INSERT INTO batch.entry (lot_id, step_code, field_name, value_text, value_num, unit, duration,
-                           performed_by, performed_at, row_digest, canon_version)
+                           performed_by, performed_by_name, performed_at, row_digest, canon_version)
   VALUES (p_lot, p_step, p_field, p_value_text, p_value_num, p_unit, p_duration,
-          v_person, clock_timestamp(), '', '')
+          v_person, '', clock_timestamp(), '', '')
   RETURNING entry_id INTO v_id;
   RETURN v_id;
 END $$;
@@ -116,16 +153,20 @@ CREATE FUNCTION batch.correct_entry(p_user text, p_password text, p_entry bigint
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
   v_person text := batch.authenticate(p_user, p_password);
+  v_lot text;
   o batch.entry;
   v_id bigint;
 BEGIN
-  IF p_reason IS NULL OR btrim(p_reason) = '' THEN
-    RAISE EXCEPTION 'a correction needs a reason' USING ERRCODE = 'LB005';
+  IF p_reason IS NULL OR p_reason !~ '[[:alnum:]]' THEN
+    RAISE EXCEPTION 'a correction needs a reason (a letter or a digit, not spaces alone)' USING ERRCODE = 'LB005';
   END IF;
-  SELECT * INTO o FROM batch.entry WHERE entry_id = p_entry;
+  SELECT lot_id INTO v_lot FROM batch.entry WHERE entry_id = p_entry;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'unknown entry %', p_entry USING ERRCODE = 'LB005';
   END IF;
+  PERFORM batch.lock_lot(v_lot);
+  -- Read again under the lock: a concurrent correction may have committed meanwhile.
+  SELECT * INTO o FROM batch.entry WHERE entry_id = p_entry;
   IF batch.is_superseded(p_entry) THEN
     RAISE EXCEPTION 'entry % has already been corrected; correct the latest entry', p_entry USING ERRCODE = 'LB005';
   END IF;
@@ -133,10 +174,10 @@ BEGIN
     RAISE EXCEPTION 'lot % already has a release decision', o.lot_id USING ERRCODE = 'LB005';
   END IF;
   INSERT INTO batch.entry (lot_id, step_code, field_name, value_text, value_num, unit, duration,
-                           performed_by, performed_at, supersedes_entry_id, correction_reason,
-                           row_digest, canon_version)
+                           performed_by, performed_by_name, performed_at, supersedes_entry_id,
+                           correction_reason, row_digest, canon_version)
   VALUES (o.lot_id, o.step_code, o.field_name, p_value_text, p_value_num, p_unit, p_duration,
-          v_person, clock_timestamp(), p_entry, p_reason, '', '')
+          v_person, '', clock_timestamp(), p_entry, p_reason, '', '')
   RETURNING entry_id INTO v_id;
   RETURN v_id;
 END $$;
@@ -148,14 +189,17 @@ CREATE FUNCTION batch.sign_entry(p_user text, p_password text, p_entry bigint,
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
   v_person text := batch.authenticate(p_user, p_password);
+  v_lot text;
   e batch.entry;
   v_now text;
   v_id bigint;
 BEGIN
-  SELECT * INTO e FROM batch.entry WHERE entry_id = p_entry;
+  SELECT lot_id INTO v_lot FROM batch.entry WHERE entry_id = p_entry;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'unknown entry %', p_entry USING ERRCODE = 'LB003';
   END IF;
+  PERFORM batch.lock_lot(v_lot);
+  SELECT * INTO e FROM batch.entry WHERE entry_id = p_entry;
   v_now := canon.sha256_hex(canon.v1_entry(e));
   IF v_now <> e.row_digest OR p_expected_digest IS DISTINCT FROM v_now THEN
     RAISE EXCEPTION 'the content shown to the signer does not match entry %', p_entry USING ERRCODE = 'LB004';
@@ -171,9 +215,8 @@ BEGIN
   END IF;
   INSERT INTO batch.signature (lot_id, target_kind, target_entry_id, signer_person_id, printed_name, meaning,
                                signed_at, signed_digest, auth_components, row_digest, canon_version)
-  SELECT e.lot_id, 'entry', p_entry, v_person, p.printed_name, 'verified',
-         clock_timestamp(), v_now, 'user_id+password', '', ''
-    FROM batch.person p WHERE p.person_id = v_person
+  VALUES (e.lot_id, 'entry', p_entry, v_person, '', 'verified',
+          clock_timestamp(), v_now, 'user_id+password', '', '')
   RETURNING signature_id INTO v_id;
   RETURN v_id;
 END $$;
@@ -188,15 +231,12 @@ DECLARE
   v_person text := batch.authenticate(p_user, p_password);
   p batch.person;
   v_now text;
-  v_review_seq bigint;
   v_id bigint;
 BEGIN
   IF p_meaning NOT IN ('reviewed', 'approved for release', 'rejected') THEN
     RAISE EXCEPTION 'meaning % is not a lot-level signature', p_meaning USING ERRCODE = 'LB003';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM batch.lot WHERE lot_id = p_lot) THEN
-    RAISE EXCEPTION 'unknown lot %', p_lot USING ERRCODE = 'LB003';
-  END IF;
+  PERFORM batch.lock_lot(p_lot);
   SELECT * INTO p FROM batch.person WHERE person_id = v_person;
   IF NOT p.is_quality THEN
     RAISE EXCEPTION 'only quality control personnel can sign a lot as %', p_meaning USING ERRCODE = 'LB003';
@@ -221,37 +261,26 @@ BEGIN
       RAISE EXCEPTION 'every weighing of lot % needs a second-person verification before review', p_lot
         USING ERRCODE = 'LB003';
     END IF;
-  ELSE
-    -- The review must cover the record as it stands: nothing but lot-level signatures after it.
-    SELECT max(ev.chain_seq) INTO v_review_seq
-      FROM batch.signature s
-      JOIN audit.event ev ON ev.row_table = 'batch.signature' AND ev.row_key = s.signature_id::text
-     WHERE s.lot_id = p_lot AND s.meaning = 'reviewed';
-    IF v_review_seq IS NULL OR EXISTS (
-         SELECT 1 FROM audit.event ev
-          WHERE ev.chain_id = p_lot AND ev.chain_seq > v_review_seq
-            AND (ev.row_table = 'batch.entry'
-                 OR EXISTS (SELECT 1 FROM batch.signature s2
-                             WHERE ev.row_table = 'batch.signature' AND s2.signature_id = ev.row_key::bigint
-                               AND s2.target_kind = 'entry'))) THEN
-      RAISE EXCEPTION 'lot % has no quality review of its current record', p_lot USING ERRCODE = 'LB003';
-    END IF;
+  ELSIF NOT batch.review_covers_current(p_lot) THEN
+    RAISE EXCEPTION 'lot % has no quality review of its current record', p_lot USING ERRCODE = 'LB003';
   END IF;
 
   INSERT INTO batch.signature (lot_id, target_kind, target_entry_id, signer_person_id, printed_name, meaning,
                                signed_at, signed_digest, auth_components, row_digest, canon_version)
-  VALUES (p_lot, 'lot', NULL, v_person, p.printed_name, p_meaning, clock_timestamp(), v_now,
+  VALUES (p_lot, 'lot', NULL, v_person, '', p_meaning, clock_timestamp(), v_now,
           'user_id+password', '', '')
   RETURNING signature_id INTO v_id;
   RETURN v_id;
 END $$;
 
+-- 'review required': a review exists but the record changed after it (same condition as release).
 CREATE FUNCTION batch.lot_status(p_lot text) RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
   SELECT CASE
     WHEN EXISTS (SELECT 1 FROM batch.signature WHERE lot_id = p_lot AND meaning = 'approved for release') THEN 'released'
     WHEN EXISTS (SELECT 1 FROM batch.signature WHERE lot_id = p_lot AND meaning = 'rejected') THEN 'rejected'
-    WHEN EXISTS (SELECT 1 FROM batch.signature WHERE lot_id = p_lot AND meaning = 'reviewed') THEN 'reviewed'
+    WHEN batch.review_covers_current(p_lot) THEN 'reviewed'
+    WHEN EXISTS (SELECT 1 FROM batch.signature WHERE lot_id = p_lot AND meaning = 'reviewed') THEN 'review required'
     WHEN EXISTS (SELECT 1 FROM batch.lot WHERE lot_id = p_lot) THEN 'open'
   END
 $$;

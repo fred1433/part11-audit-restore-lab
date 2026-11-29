@@ -14,6 +14,12 @@ CREATE SCHEMA audit;   -- hash-chained audit trail, verifier, manifest
 CREATE SCHEMA ops;     -- migration ledger
 REVOKE ALL ON SCHEMA ext, canon, batch, audit, ops FROM PUBLIC;
 
+-- The one login role allowed to create records, always through the API functions (it holds no
+-- table privilege). Record triggers refuse any other session; the verifier flags any audit event
+-- written by another session.
+CREATE FUNCTION audit.app_login_role() RETURNS text
+LANGUAGE sql IMMUTABLE PARALLEL SAFE SET search_path = pg_catalog AS $$ SELECT 'lab_app'::text $$;
+
 CREATE TABLE ops.schema_migration (
   version     text PRIMARY KEY,
   file_sha256 text NOT NULL,
@@ -51,6 +57,12 @@ $$;
 CREATE FUNCTION canon.v1_int(i bigint) RETURNS text
 LANGUAGE sql IMMUTABLE PARALLEL SAFE SET search_path = pg_catalog AS $$
   SELECT CASE WHEN i IS NULL THEN '\N' ELSE i::text END
+$$;
+
+-- boolean: t or f.
+CREATE FUNCTION canon.v1_bool(b boolean) RETURNS text
+LANGUAGE sql IMMUTABLE PARALLEL SAFE SET search_path = pg_catalog AS $$
+  SELECT CASE WHEN b IS NULL THEN '\N' WHEN b THEN 't' ELSE 'f' END
 $$;
 
 -- interval: P<months>M<days>DT<seconds with six decimals>S, components kept apart.

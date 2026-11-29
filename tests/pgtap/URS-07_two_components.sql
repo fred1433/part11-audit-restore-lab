@@ -2,7 +2,9 @@
 --         on every call. Simulated here: no identity provider is modelled.
 \i tests/lib/begin.sql
 SELECT plan(7);
+\o /dev/null
 SELECT lab_test.open_lot('T07-LOT');
+\o
 
 SELECT throws_ok($$SELECT lab_test.app('SELECT batch.record_entry(''op.moreno'', ''wrong-password'', ''T07-LOT'', ''WEIGH'', ''x'', NULL, 1, ''kg'', NULL)')$$,
   'LB002', NULL, 'a wrong password is refused');

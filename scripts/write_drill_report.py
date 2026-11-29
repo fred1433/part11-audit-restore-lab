@@ -2,19 +2,19 @@
 """Write the dated restore drill record (procès-verbal format) from the TSV files of a run.
 
 usage: write_drill_report.py out/drill   ->  out/drill/restore-drill-report.md
-Exit status 1 if any trial has verdict FAIL.
+The conclusion is PASS only when every expected trial is present, with verdict PASS, and the
+environment record holds every mandatory item. Exit status 1 otherwise.
 """
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from evidence import tsv  # noqa: E402
 
-def tsv(path, n):
-    rows = []
-    for line in Path(path).read_text(encoding="utf-8").splitlines():
-        if line.strip():
-            parts = line.split("\t")
-            rows.append(parts + [""] * (n - len(parts)))
-    return rows
+EXPECTED_TRIALS = ["D-01", "D-02", "D-03", "D-04", "D-05", "D-06", "D-07", "D-08", "D-09", "D-09-T",
+                   "D-10", "D-10-T", "D-11", "D-12", "D-12-T", "D-13"]
+MANDATORY_ENV = ["started_utc", "finished_utc", "commit", "image", "source_server", "target_server",
+                 "pg_dump", "pg_restore", "dataset", "manifest_sha256", "dump_sha256"]
 
 
 def cell(s):
@@ -22,15 +22,20 @@ def cell(s):
 
 
 def main():
-    if len(sys.argv) != 2 or not Path(sys.argv[1]).exists():
+    if len(sys.argv) != 2 or not Path(sys.argv[1]).is_dir():
         sys.exit("usage: write_drill_report.py <drill output directory, e.g. out/drill>")
     d = Path(sys.argv[1])
     env = dict((k, v) for k, v in tsv(d / "env.tsv", 2))
     steps = tsv(d / "steps.tsv", 2)
     results = tsv(d / "results.tsv", 6)
     obs = tsv(d / "observations.tsv", 2)
-    failed = [r for r in results if r[5] != "PASS"]
-    day = env.get("started_utc", "")[:10]
+    ids = [r[0] for r in results]
+    failed = [r[0] for r in results if r[5] != "PASS"]
+    missing = [t for t in EXPECTED_TRIALS if t not in ids]
+    duplicated = sorted({t for t in ids if ids.count(t) > 1})
+    unexpected = [t for t in ids if t not in EXPECTED_TRIALS]
+    missing_env = [k for k in MANDATORY_ENV if not env.get(k)]
+    day = env.get("started_utc", "")[:10] or "undated"
 
     out = [f"# Restore drill record, {day}",
            "",
@@ -44,7 +49,7 @@ def main():
     labels = [("started_utc", "Started (UTC)"), ("finished_utc", "Finished (UTC)"), ("commit", "Commit tested"),
               ("working_tree", "Working tree"), ("ci_run", "CI run"), ("image", "Image"),
               ("source_server", "Source server"), ("target_server", "Restore target server"),
-              ("pg_dump", "pg_dump"), ("pg_restore", "pg_restore"), ("pgtap", "pgTAP"),
+              ("pg_dump", "pg_dump"), ("pg_restore", "pg_restore"), ("pgtap", "pgTAP"), ("python", "Python"),
               ("dataset", "Dataset (synthetic)"), ("manifest_sha256", "Manifest sha256"),
               ("dump_sha256", "Dump sha256")]
     for key, label in labels:
@@ -61,19 +66,31 @@ def main():
     out += ["", "## Not executed here", "",
             "- Cloud SQL point-in-time recovery (it creates a new instance): docs/runbook.md, section 5.",
             "- Cloud SQL export to Cloud Storage and import: docs/runbook.md, sections 3 and 4.",
+            "- A consistent export without freezing writes (pg_export_snapshot, pg_dump --snapshot): docs/runbook.md, section 3.",
             "- Superuser steps of the tests ran on a self-managed PostgreSQL; Cloud SQL does not grant SUPERUSER.",
-            "", "## Conclusion", "",
-            (f"**PASS**: {len(results)} of {len(results)} trials met their expected result."
-             if not failed else
-             f"**FAIL**: {len(failed)} of {len(results)} trials did not meet their expected result: "
-             + ", ".join(r[0] for r in failed) + "."),
-            "", "## Sign-off", "",
+            "", "## Conclusion", ""]
+    problems = []
+    if failed:
+        problems.append(f"{len(failed)} trial(s) did not meet their expected result: {', '.join(failed)}")
+    if missing:
+        problems.append(f"expected trial(s) missing: {', '.join(missing)}")
+    if duplicated or unexpected:
+        problems.append(f"trial list differs from the expected one: {', '.join(duplicated + unexpected)}")
+    if missing_env:
+        problems.append(f"environment record incomplete: {', '.join(missing_env)}")
+    if problems:
+        verdict = "FAIL" if failed else "INCOMPLETE"
+        out.append(f"**{verdict}**: " + "; ".join(problems) + ".")
+    else:
+        verdict = "PASS"
+        out.append(f"**PASS**: all {len(EXPECTED_TRIALS)} expected trials present and met their expected result.")
+    out += ["", "## Sign-off", "",
             "| Role | Name | Date |", "|---|---|---|",
             "| Executed by | scripts/restore_drill.sh (automated) | " + day + " |",
             "| Reviewed by | to be completed under change control | |", ""]
     (d / "restore-drill-report.md").write_text("\n".join(out), encoding="utf-8")
-    print(f"report: {d / 'restore-drill-report.md'} ({'PASS' if not failed else 'FAIL'})", file=sys.stderr)
-    sys.exit(1 if failed else 0)
+    print(f"report: {d / 'restore-drill-report.md'} ({verdict})", file=sys.stderr)
+    sys.exit(0 if verdict == "PASS" else 1)
 
 
 if __name__ == "__main__":

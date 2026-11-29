@@ -3,12 +3,13 @@ SET ROLE lab_owner;
 
 CREATE TABLE batch.person (
   person_id    text PRIMARY KEY CHECK (person_id ~ '^[A-Z0-9-]+$'),
-  printed_name text NOT NULL CHECK (btrim(printed_name) <> ''),
+  printed_name text NOT NULL CHECK (printed_name ~ '[[:alnum:]]'),
   is_quality   boolean NOT NULL DEFAULT false   -- quality control personnel
 );
 
 -- Simulated identification components: a user ID and a password, stored as a bcrypt hash.
 -- A person may hold several user IDs; rules compare persons, not accounts.
+-- This table changes (deactivation, password reset); the manifest anchors its content.
 CREATE TABLE batch.credential (
   user_id     text PRIMARY KEY,
   person_id   text NOT NULL REFERENCES batch.person,
@@ -16,11 +17,14 @@ CREATE TABLE batch.credential (
   active      boolean NOT NULL DEFAULT true
 );
 
+-- Printed names are copied into the records when written (opened_by_name, performed_by_name,
+-- and printed_name on signatures): renaming a person later does not change what a record says.
 CREATE TABLE batch.lot (
   lot_id            text PRIMARY KEY CHECK (lot_id ~ '^[A-Z0-9-]+$'),
   product_name      text NOT NULL,
   master_record_ref text NOT NULL,
   opened_by         text NOT NULL REFERENCES batch.person,
+  opened_by_name    text NOT NULL,
   opened_at         timestamptz NOT NULL,
   row_digest        text NOT NULL,
   canon_version     text NOT NULL
@@ -30,19 +34,21 @@ CREATE TABLE batch.entry (
   entry_id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   lot_id              text NOT NULL REFERENCES batch.lot,
   step_code           text NOT NULL CHECK (step_code ~ '^[A-Z_]+$'),
-  field_name          text NOT NULL CHECK (btrim(field_name) <> ''),
+  field_name          text NOT NULL CHECK (field_name ~ '[[:alnum:]]'),
   value_text          text,
   value_num           numeric,
   unit                text,
   duration            interval CHECK (duration >= interval '0'),
   performed_by        text NOT NULL REFERENCES batch.person,
+  performed_by_name   text NOT NULL,
   performed_at        timestamptz NOT NULL,
   supersedes_entry_id bigint REFERENCES batch.entry,
   correction_reason   text,
   row_digest          text NOT NULL,
   canon_version       text NOT NULL,
   CONSTRAINT correction_has_reason CHECK ((supersedes_entry_id IS NULL) = (correction_reason IS NULL)),
-  CONSTRAINT reason_not_blank CHECK (correction_reason IS NULL OR btrim(correction_reason) <> ''),
+  -- a reason must hold a letter or a digit: spaces alone (no-break spaces included) are refused
+  CONSTRAINT reason_not_blank CHECK (correction_reason IS NULL OR correction_reason ~ '[[:alnum:]]'),
   CONSTRAINT has_a_value CHECK (num_nonnulls(value_text, value_num, duration) >= 1)
 );
 CREATE UNIQUE INDEX entry_superseded_once ON batch.entry (supersedes_entry_id)
@@ -69,7 +75,8 @@ CREATE UNIQUE INDEX one_release_decision ON batch.signature (lot_id)
   WHERE meaning IN ('approved for release', 'rejected');
 CREATE INDEX signature_lot ON batch.signature (lot_id);
 
--- Audit trail: one hash chain per lot. chain_head is the locked pointer that serialises appends.
+-- Audit trail: one hash chain per lot. chain_head is the locked pointer that serialises every
+-- write to a lot (the API locks it first, before checking any rule).
 CREATE TABLE audit.chain_head (
   chain_id  text PRIMARY KEY,
   head_seq  bigint NOT NULL,
@@ -85,7 +92,7 @@ CREATE TABLE audit.event (
   row_digest    text NOT NULL,
   prev_hash     text,
   recorded_at   timestamptz NOT NULL,
-  db_session    text NOT NULL,
+  db_session    text NOT NULL,          -- session_user: the login role, not a role set with SET ROLE
   event_hash    text NOT NULL,
   canon_version text NOT NULL,
   UNIQUE (chain_id, chain_seq),
@@ -101,6 +108,7 @@ LANGUAGE sql IMMUTABLE SET search_path = pg_catalog AS $$
       || 'product_name=' || canon.v1_text(l.product_name) || chr(10)
       || 'master_record_ref=' || canon.v1_text(l.master_record_ref) || chr(10)
       || 'opened_by=' || canon.v1_text(l.opened_by) || chr(10)
+      || 'opened_by_name=' || canon.v1_text(l.opened_by_name) || chr(10)
       || 'opened_at=' || canon.v1_ts(l.opened_at) || chr(10)
 $$;
 
@@ -117,6 +125,7 @@ LANGUAGE sql IMMUTABLE SET search_path = pg_catalog AS $$
       || 'unit=' || canon.v1_text(e.unit) || chr(10)
       || 'duration=' || canon.v1_interval(e.duration) || chr(10)
       || 'performed_by=' || canon.v1_text(e.performed_by) || chr(10)
+      || 'performed_by_name=' || canon.v1_text(e.performed_by_name) || chr(10)
       || 'performed_at=' || canon.v1_ts(e.performed_at) || chr(10)
       || 'supersedes_entry_id=' || canon.v1_int(e.supersedes_entry_id) || chr(10)
       || 'correction_reason=' || canon.v1_text(e.correction_reason) || chr(10)
@@ -153,8 +162,38 @@ LANGUAGE sql IMMUTABLE SET search_path = pg_catalog AS $$
       || 'db_session=' || canon.v1_text(p_session) || chr(10)
 $$;
 
--- Append one event to a lot's chain. The head row is locked FOR UPDATE, so two transactions
--- writing to the same lot are serialised: the second waits, then reads the new head.
+-- Reference rows (people, user IDs, migration ledger): anchored in the manifest by a set digest.
+CREATE FUNCTION canon.v1_person(p batch.person) RETURNS text
+LANGUAGE sql IMMUTABLE SET search_path = pg_catalog AS $$
+  SELECT 'canon_v1' || chr(10)
+      || 'table=batch.person' || chr(10)
+      || 'person_id=' || canon.v1_text(p.person_id) || chr(10)
+      || 'printed_name=' || canon.v1_text(p.printed_name) || chr(10)
+      || 'is_quality=' || canon.v1_bool(p.is_quality) || chr(10)
+$$;
+
+CREATE FUNCTION canon.v1_credential(c batch.credential) RETURNS text
+LANGUAGE sql IMMUTABLE SET search_path = pg_catalog AS $$
+  SELECT 'canon_v1' || chr(10)
+      || 'table=batch.credential' || chr(10)
+      || 'user_id=' || canon.v1_text(c.user_id) || chr(10)
+      || 'person_id=' || canon.v1_text(c.person_id) || chr(10)
+      || 'secret_hash=' || canon.v1_text(c.secret_hash) || chr(10)
+      || 'active=' || canon.v1_bool(c.active) || chr(10)
+$$;
+
+CREATE FUNCTION canon.v1_schema_migration(m ops.schema_migration) RETURNS text
+LANGUAGE sql IMMUTABLE SET search_path = pg_catalog AS $$
+  SELECT 'canon_v1' || chr(10)
+      || 'table=ops.schema_migration' || chr(10)
+      || 'version=' || canon.v1_text(m.version) || chr(10)
+      || 'file_sha256=' || canon.v1_text(m.file_sha256) || chr(10)
+      || 'applied_at=' || canon.v1_ts(m.applied_at) || chr(10)
+      || 'applied_by=' || canon.v1_text(m.applied_by) || chr(10)
+$$;
+
+-- Append one event to a lot's chain. The head row is locked FOR UPDATE (the API functions have
+-- already locked it), so two transactions writing to the same lot are serialised.
 CREATE FUNCTION audit.append(p_chain text, p_table text, p_key text, p_digest text) RETURNS bigint
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
@@ -177,20 +216,39 @@ BEGIN
   RETURN v_seq;
 END $$;
 
--- BEFORE INSERT: the database sets the time, the canonical version and the digest.
--- Whatever the caller put in these columns is overwritten.
+-- BEFORE INSERT (and UPDATE on chain_head): only the application login creates records, and it
+-- holds no table privilege, so the write necessarily comes through a SECURITY DEFINER API
+-- function. The owner (reached by the migration login with SET ROLE) and a superuser session
+-- are refused. A role that can disable this trigger can still write; the verifier then flags the
+-- event's session, or the row without an event (tests/pgtap/URS-22_writes_outside_api.sql).
+CREATE FUNCTION batch.tg_guard() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+  IF session_user::text IS DISTINCT FROM audit.app_login_role() THEN
+    RAISE EXCEPTION '%.%: % refused for session %; records are written only through the API by %',
+                    TG_TABLE_SCHEMA, TG_TABLE_NAME, TG_OP, session_user, audit.app_login_role()
+      USING ERRCODE = 'LB006';
+  END IF;
+  RETURN NEW;
+END $$;
+
+-- BEFORE INSERT: the database sets the time, the canonical version, the printed names and the
+-- digest. Whatever the caller put in these columns is overwritten.
 CREATE FUNCTION batch.tg_stamp() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
   NEW.canon_version := 'canon_v1';
   IF TG_TABLE_NAME = 'lot' THEN
     NEW.opened_at := clock_timestamp();
+    NEW.opened_by_name := (SELECT printed_name FROM batch.person WHERE person_id = NEW.opened_by);
     NEW.row_digest := canon.sha256_hex(canon.v1_lot(NEW));
   ELSIF TG_TABLE_NAME = 'entry' THEN
     NEW.performed_at := clock_timestamp();
+    NEW.performed_by_name := (SELECT printed_name FROM batch.person WHERE person_id = NEW.performed_by);
     NEW.row_digest := canon.sha256_hex(canon.v1_entry(NEW));
   ELSIF TG_TABLE_NAME = 'signature' THEN
     NEW.signed_at := clock_timestamp();
+    NEW.printed_name := (SELECT printed_name FROM batch.person WHERE person_id = NEW.signer_person_id);
     NEW.row_digest := canon.sha256_hex(canon.v1_signature(NEW));
   END IF;
   RETURN NEW;
@@ -219,6 +277,13 @@ BEGIN
           HINT = 'Record a correction (batch.correct_entry) instead of changing a row.';
 END $$;
 
+CREATE TRIGGER lot_guard BEFORE INSERT ON batch.lot FOR EACH ROW EXECUTE FUNCTION batch.tg_guard();
+CREATE TRIGGER entry_guard BEFORE INSERT ON batch.entry FOR EACH ROW EXECUTE FUNCTION batch.tg_guard();
+CREATE TRIGGER signature_guard BEFORE INSERT ON batch.signature FOR EACH ROW EXECUTE FUNCTION batch.tg_guard();
+CREATE TRIGGER event_guard BEFORE INSERT ON audit.event FOR EACH ROW EXECUTE FUNCTION batch.tg_guard();
+CREATE TRIGGER chain_head_guard BEFORE INSERT OR UPDATE ON audit.chain_head
+  FOR EACH ROW EXECUTE FUNCTION batch.tg_guard();
+
 CREATE TRIGGER lot_stamp BEFORE INSERT ON batch.lot FOR EACH ROW EXECUTE FUNCTION batch.tg_stamp();
 CREATE TRIGGER entry_stamp BEFORE INSERT ON batch.entry FOR EACH ROW EXECUTE FUNCTION batch.tg_stamp();
 CREATE TRIGGER signature_stamp BEFORE INSERT ON batch.signature FOR EACH ROW EXECUTE FUNCTION batch.tg_stamp();
@@ -237,6 +302,10 @@ CREATE TRIGGER signature_append_only BEFORE UPDATE OR DELETE ON batch.signature
   FOR EACH ROW EXECUTE FUNCTION batch.tg_append_only();
 CREATE TRIGGER event_append_only BEFORE UPDATE OR DELETE ON audit.event
   FOR EACH ROW EXECUTE FUNCTION batch.tg_append_only();
+CREATE TRIGGER chain_head_no_delete BEFORE DELETE ON audit.chain_head
+  FOR EACH ROW EXECUTE FUNCTION batch.tg_append_only();
+CREATE TRIGGER migration_append_only BEFORE UPDATE OR DELETE ON ops.schema_migration
+  FOR EACH ROW EXECUTE FUNCTION batch.tg_append_only();
 
 CREATE TRIGGER person_no_truncate BEFORE TRUNCATE ON batch.person
   FOR EACH STATEMENT EXECUTE FUNCTION batch.tg_append_only();
@@ -247,4 +316,8 @@ CREATE TRIGGER entry_no_truncate BEFORE TRUNCATE ON batch.entry
 CREATE TRIGGER signature_no_truncate BEFORE TRUNCATE ON batch.signature
   FOR EACH STATEMENT EXECUTE FUNCTION batch.tg_append_only();
 CREATE TRIGGER event_no_truncate BEFORE TRUNCATE ON audit.event
+  FOR EACH STATEMENT EXECUTE FUNCTION batch.tg_append_only();
+CREATE TRIGGER chain_head_no_truncate BEFORE TRUNCATE ON audit.chain_head
+  FOR EACH STATEMENT EXECUTE FUNCTION batch.tg_append_only();
+CREATE TRIGGER migration_no_truncate BEFORE TRUNCATE ON ops.schema_migration
   FOR EACH STATEMENT EXECUTE FUNCTION batch.tg_append_only();

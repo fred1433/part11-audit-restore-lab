@@ -4,15 +4,16 @@
 \i tests/lib/begin.sql
 \getenv manifest_file LAB_MANIFEST
 \set m `cat :'manifest_file'`
-SELECT plan(7);
+SELECT plan(8);
 SELECT is((SELECT count(*) FROM audit.verify_all(:'m'::jsonb) WHERE outcome <> 'verified'), 0::bigint,
   'every restored chain verifies against the manifest taken before the dump');
 SELECT is(audit.manifest() -> 'tables', :'m'::jsonb -> 'tables', 'row counts per table equal the manifest');
 SELECT is((SELECT count(*) FROM jsonb_object_keys(audit.manifest() -> 'chains')),
           (SELECT count(*) FROM jsonb_object_keys(:'m'::jsonb -> 'chains')), 'same number of chains as the manifest');
+SELECT is(audit.manifest_problem(:'m'::jsonb), NULL, 'the manifest kept outside the databases is complete and well formed');
 SELECT is(batch.lot_status('SYN-LOT-0001'), 'released', 'the released lot is still released');
-SELECT ok(batch.export_lot('SYN-LOT-0001') LIKE '%corrects entry #%reason: Transcription error%'
-          AND batch.export_lot('SYN-LOT-0001') LIKE '%| approved for release | lot record | Robin Okafor (synthetic) [P-QA1] |%',
+SELECT ok(batch.export_lot('SYN-LOT-0001') LIKE '%corrects entry #%, reason: "Transcription error%'
+          AND batch.export_lot('SYN-LOT-0001') LIKE '%| approved for release | lot record | "Robin Okafor (synthetic)" [P-QA1] |%',
   'the restored lot exports with its correction and its signatures');
 SELECT ok(NOT (SELECT rolcanlogin FROM pg_roles WHERE rolname = 'lab_app'),
   'on the restored copy the application role cannot log in, so no worker can act on it');

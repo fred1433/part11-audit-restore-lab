@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that the naive run failed exactly where the false alarms are, and nowhere else.
+"""Check that the naive run failed exactly where the scenarios say, and nowhere else.
 
 Reads the verbose pg_prove output of the naive run and writes out/tests/reproduction.json.
 Expected: the 'untouched record verifies' assertions fail (the false alarm), while the controls
@@ -13,7 +13,7 @@ from pathlib import Path
 EXPECTED = {  # file prefix: (assertions that must fail, assertions that must pass)
     "URS-11": ({2, 3}, {1, 4}),
     "URS-12": ({3}, {1, 2, 4}),
-    "URS-13": ({1, 2}, {3}),
+    "URS-13": ({1, 2}, {3, 4}),
 }
 
 
@@ -40,9 +40,11 @@ def main():
         got = results.get(key, {})
         failed = {n for n, (ok, _) in got.items() if not ok}
         passed = {n for n, (ok, _) in got.items() if ok}
-        if failed != must_fail or not must_pass <= passed:
+        as_expected = failed == must_fail and must_pass <= passed
+        if not as_expected:
             problems.append(f"{key}: failed {sorted(failed)}, expected {sorted(must_fail)}")
         report[key] = {
+            "as_expected": as_expected,
             "failed": [got[n][1] for n in sorted(failed)],
             "passed": [got[n][1] for n in sorted(passed)],
         }

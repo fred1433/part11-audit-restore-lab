@@ -1,4 +1,6 @@
-# User requirements for this lab (URS). Each tested requirement has one pgTAP file named after it.
+# User requirements for this lab (URS). Each tested requirement has its own pgTAP file or drill trials.
+# "needs" lists the evidence a requirement must have, all present and passed, to be PASS in the
+# traceability matrix (scripts/build_matrix.py): a pgTAP file, the naive reproduction, drill trial IDs.
 # "refs" quote only what the cited paragraph says (text read on eCFR, title 21, 29 Nov 2026).
 # A requirement may go further than its reference; "basis" says when a rule is this lab's choice.
 #
@@ -20,6 +22,7 @@ requirements:
     status: tested
     evidence: tests/pgtap/URS-01_append_only.sql
     expected: privilege error 42501 for lab_app; LB001 from the trigger for the owner; record verifies
+    needs: {pgtap: URS-01_append_only}
 
   - id: URS-02
     title: Corrections cite the original and give a reason
@@ -32,13 +35,15 @@ requirements:
     basis: The mandatory reason is a rule chosen for this lab; Part 11 does not state it.
     status: tested
     evidence: tests/pgtap/URS-02_corrections.sql
-    expected: empty, blank or missing reason refused (LB005); original unchanged and visible
+    expected: empty, missing or whitespace-only reason (including no-break and em spaces) refused (LB005); original unchanged and visible
+    needs: {pgtap: URS-02_corrections}
 
   - id: URS-03
     title: Audit trail written by the database, in the same transaction
     statement: >-
-      Every record row produces an audit event from a trigger, in the transaction of the operation.
-      The application role cannot write to, change or delete the audit trail.
+      Every record row produces an audit event from a trigger, in the transaction of the operation,
+      recording the login role of the session. The application role cannot write to, change or
+      delete the audit trail.
     refs:
       - cite: 21 CFR 11.10(e)
         text: >-
@@ -46,7 +51,8 @@ requirements:
           date and time of operator entries and actions that create, modify, or delete electronic records."
     status: tested
     evidence: tests/pgtap/URS-03_audit_by_database.sql
-    expected: one event per row, same xmin as the row; a rollback leaves neither; lab_app refused (42501)
+    expected: one event per row, same xmin as the row, db_session lab_app; a rollback leaves neither; lab_app refused (42501)
+    needs: {pgtap: URS-03_audit_by_database}
 
   - id: URS-04
     title: Times come from the database server clock
@@ -61,6 +67,7 @@ requirements:
     status: tested
     evidence: tests/pgtap/URS-04_server_clock.sql
     expected: performed_at within the server clock bounds of the call; backdated value replaced
+    needs: {pgtap: URS-04_server_clock}
 
   - id: URS-05
     title: Signature manifestation
@@ -77,6 +84,7 @@ requirements:
     status: tested
     evidence: tests/pgtap/URS-05_signature_manifestation.sql
     expected: every signature line of the export carries name, UTC time, meaning and bound digest
+    needs: {pgtap: URS-05_signature_manifestation}
 
   - id: URS-06
     title: Signature/record linking
@@ -92,6 +100,7 @@ requirements:
     status: tested
     evidence: tests/pgtap/URS-06_signature_binding.sql
     expected: LB004 on a mismatched digest; anomaly_detected on a changed or copied signature
+    needs: {pgtap: URS-06_signature_binding}
 
   - id: URS-07
     title: Two identification components on every signing
@@ -112,16 +121,21 @@ requirements:
     status: simulated
     evidence: tests/pgtap/URS-07_two_components.sql
     expected: wrong or missing component refused (LB002); hashes only; lab_app cannot read them
+    needs: {pgtap: URS-07_two_components}
 
   - id: URS-08
     title: Release needs a quality review by a different person
     statement: >-
       A lot cannot be approved for release or rejected without a quality review of its current
       record. The reviewer and the releaser must be quality personnel who performed none of the
-      lot's entries. Persons are compared, not user IDs. One release decision per lot.
+      lot's entries. Persons are compared, not user IDs. One release decision per lot. A change
+      after the review voids it: the status says review required and release is refused, by the
+      same condition.
     refs:
       - cite: 21 CFR 111.123(a)(8)
         text: '"Approving and releasing, or rejecting, each finished batch for distribution, including any reprocessed finished batch."'
+      - cite: 21 CFR 111.260(l)(1)
+        text: '"Documentation at the time of performance that quality control personnel: (1) Reviewed the batch production record"'
       - cite: 21 CFR 111.260(l)(3)
         text: '"Approved and released, or rejected, the batch for distribution, including any reprocessed batch"'
       - cite: 21 CFR 11.10(g)
@@ -131,7 +145,8 @@ requirements:
       release to quality control personnel; it does not state this separation for release.
     status: tested
     evidence: tests/pgtap/URS-08_release_rule.sql
-    expected: release without review, by an operator, or by a person with entries refused (LB003)
+    expected: release without review, by an operator, by a person with entries, or after a correction refused (LB003); status review required after a correction
+    needs: {pgtap: URS-08_release_rule}
 
   - id: URS-09
     title: Second-person verification of weighings
@@ -143,10 +158,11 @@ requirements:
         text: '"The initials of the person responsible for weighing or measuring each component used in the batch"'
       - cite: 21 CFR 111.260(j)(2)(ii)
         text: '"The initials of the person responsible for verifying the weight or measure of each component used in the batch"'
-    basis: Requiring the verifier to differ from the weigher is this lab's reading; the text names both roles.
+    basis: Requiring the verifier to differ from the weigher is a rule chosen for this lab; the text names both roles.
     status: tested
     evidence: tests/pgtap/URS-09_weigh_verification.sql
     expected: self-verification refused (LB003); review blocked until verified
+    needs: {pgtap: URS-09_weigh_verification}
 
   - id: URS-10
     title: Specified canonical form and three verification outcomes
@@ -159,10 +175,11 @@ requirements:
         text: '"Validation of systems to ensure accuracy, reliability, consistent intended performance, and the ability to discern invalid or altered records."'
     status: tested
     evidence: tests/pgtap/URS-10_canonical_form.sql
-    expected: every vector matches byte for byte and by digest; each outcome reached
+    expected: every vector (lot, entry, signature, audit event, lot snapshot, person) matches byte for byte and by digest; each outcome reached
+    needs: {pgtap: URS-10_canonical_form}
 
   - id: URS-11
-    title: "False alarm scenario (a): session-dependent text representation"
+    title: "Scenario (a), a false positive: session-dependent text representation"
     statement: >-
       Verification does not depend on the session settings of the verifier (TimeZone, DateStyle,
       IntervalStyle). Reproduced here with a row::text digest written in America/Chicago and checked
@@ -173,9 +190,10 @@ requirements:
     status: tested
     evidence: tests/pgtap/URS-11_fa_session_formatting.sql
     expected: naive red on the untouched record (2 assertions); fixed green; real alteration caught by both
+    needs: {pgtap: URS-11_fa_session_formatting, naive: true}
 
   - id: URS-12
-    title: "False alarm scenario (b): digest computed client side"
+    title: "Scenario (b), a false positive: digest computed client side"
     statement: >-
       Record digests are computed by the database only. Reproduced here with a Node client whose
       JavaScript Date keeps milliseconds while the database verifies at microseconds.
@@ -185,19 +203,22 @@ requirements:
     status: tested
     evidence: tests/pgtap/URS-12_fa_client_digest.sql
     expected: naive red on the untouched record; fixed green; control vector equal; alteration caught
+    needs: {pgtap: URS-12_fa_client_digest, naive: true}
 
   - id: URS-13
-    title: "False alarm scenario (c): concurrent appends fork the chain"
+    title: "Scenario (c), a real chain defect: concurrent appends fork the chain"
     statement: >-
-      Two transactions appending to the same lot leave one linear chain. Reproduced here with an
-      append that reads the head without locking; fixed by locking the head row FOR UPDATE and a
-      unique (chain_id, chain_seq).
+      Two transactions appending to the same lot leave one linear chain. Reproduced here with two
+      application sessions and an append that reads the head without locking: the fork is a real
+      defect of the chain, not a false alarm. Fixed by locking the head row FOR UPDATE and a unique
+      (chain_id, chain_seq).
     refs:
       - cite: 21 CFR 11.10(e)
         text: "secure, computer-generated, time-stamped audit trails"
     status: tested
     evidence: tests/pgtap/URS-13_fa_concurrent_append.sql
-    expected: naive forks (2 assertions red); fixed linear; a removed event caught by both
+    expected: naive forks (2 assertions red); fixed linear, second writer seen waiting for the lock; a removed event caught by both
+    needs: {pgtap: URS-13_fa_concurrent_append, naive: true}
 
   - id: URS-14
     title: Privileged bypass is detected against an external manifest
@@ -215,7 +236,8 @@ requirements:
       these a privileged Cloud SQL role can perform must be checked on the real instance.
     status: tested
     evidence: tests/pgtap/URS-14_privileged_bypass.sql
-    expected: each bypass succeeds and is reported anomaly_detected with the manifest
+    expected: each bypass succeeds and is reported anomaly_detected with the manifest; internal checks alone say internally_consistent after a recomputed chain; a manifest taken after the rewrite cannot see it (stated limit)
+    needs: {pgtap: URS-14_privileged_bypass}
 
   - id: URS-15
     title: Privilege boundary and human-readable copies
@@ -230,15 +252,19 @@ requirements:
       - cite: 21 CFR 11.10(b)
         text: '"The ability to generate accurate and complete copies of records in both human readable and electronic form"'
     status: tested
-    evidence: tests/pgtap/URS-15_privilege_boundary.sql, drill D-05
-    expected: catalogue checks all hold; restored lot exported with content, correction and signatures
+    evidence: tests/pgtap/URS-15_privilege_boundary.sql, drill D-07
+    expected: catalogue checks all hold; durations complete; free text quoted, a value imitating a signature line stays one value; restored lot exported complete
+    needs: {pgtap: URS-15_privilege_boundary, drill: [D-07]}
 
   - id: URS-16
     title: Restore drill (logical export restore)
     statement: >-
       A pg_dump of committed records restores into a blank instance with roles recreated
-      explicitly, verifies against a manifest taken before the dump and kept outside the database,
-      before anything is written to the copy. A dump missing a row or a signature fails.
+      explicitly and verifies against a manifest taken before the dump and kept outside the
+      database, before anything is written to the copy. The copy is verified by a verifier outside
+      the database (scripts/verify_external.py), which runs no function that came with the dump.
+      A dump missing a row, a signature or its user IDs, or a dump whose values and in-database
+      verifier were both altered, fails.
     refs:
       - cite: 21 CFR 11.10(c)
         text: '"Protection of records to enable their accurate and ready retrieval throughout the records retention period."'
@@ -247,8 +273,9 @@ requirements:
       - cite: 21 CFR 111.35(b)(5)(ii)
         text: '"You must keep your backup software programs and data secure from alterations, inadvertent erasures, or loss"'
     status: tested
-    evidence: scripts/restore_drill.sh (D-01 to D-09), tests/drill/URS-16_restored_record.sql
-    expected: restored copy verified; both negative controls anomaly_detected
+    evidence: scripts/restore_drill.sh (D-01 to D-13), tests/drill/URS-16_restored_record.sql
+    expected: restored copy verified by both verifiers; every negative control anomaly_detected by the external verifier
+    needs: {drill: [D-01, D-02, D-04, D-05, D-06, D-08, D-09, D-09-T, D-10, D-10-T, D-11, D-12, D-12-T, D-13]}
 
   - id: URS-17
     title: Point-in-time recovery on Cloud SQL
@@ -264,8 +291,9 @@ requirements:
   - id: URS-18
     title: Backup verification alerts
     statement: >-
-      Each export is checked for freshness, size against the previous export, checksum and a
-      manifest stored next to it; each check has its own alert and triage step.
+      Each export is checked for freshness, size against the previous export, checksum and its
+      manifest, kept apart from it in storage the database credentials cannot write; each check
+      has its own alert and triage step.
     refs:
       - cite: 21 CFR 111.35(b)(5)(ii)
         text: '"You must keep your backup software programs and data secure from alterations, inadvertent erasures, or loss"'
@@ -278,8 +306,9 @@ requirements:
       During a drill, the restored copy has the application role NOLOGIN, so no API instance or
       worker can write to it or act from it; the source resumes writes after the drill.
     status: tested
-    evidence: drill D-06 (tests/drill/URS-16_restored_record.sql) and D-10; docs/runbook.md, section 7
+    evidence: drill D-08 (tests/drill/URS-16_restored_record.sql) and D-03; docs/runbook.md, section 7
     expected: lab_app cannot log in on the copy; can again on the source after the drill
+    needs: {drill: [D-03, D-08]}
 
   - id: URS-20
     title: Identity provider, password policy, device checks, system documentation controls
@@ -294,3 +323,68 @@ requirements:
       - cite: 21 CFR 11.10(k)
         text: '"Use of appropriate controls over systems documentation"'
     status: out of scope
+
+  - id: URS-21
+    title: Business rules hold under concurrent sessions
+    statement: >-
+      Every API write locks the lot first, then checks its rules on the state it now sees. Two
+      application sessions racing on one lot (release against a new entry, a new entry against a
+      release, a review against a new entry, a second-person verification against a correction)
+      never leave a release, review or verification that the rules would refuse one at a time.
+    refs:
+      - cite: 21 CFR 11.10(f)
+        text: '"Use of operational system checks to enforce permitted sequencing of steps and events, as appropriate."'
+    status: tested
+    evidence: tests/pgtap/URS-21_concurrent_rules.sql
+    expected: second session seen waiting for the lock in each race, then refused (LB003 or LB004); no event after a release; all lots verify
+    needs: {pgtap: URS-21_concurrent_rules}
+
+  - id: URS-22
+    title: Records written only through the API, by the application login
+    statement: >-
+      A guard trigger refuses a record, signature, audit event or chain head written by any session
+      other than the application login (session_user lab_app), which holds no table privilege and so
+      can only write through the API functions. A role that disables the guard can still write; the
+      verifier then reports the session recorded in the event, or a row without an event, and
+      re-checks the release rules. A role able to become the owner can also replace the verifier
+      in the database: that is outside what the database can protect against (see URS-16, D-11).
+    refs:
+      - cite: 21 CFR 11.10(d)
+        text: '"Limiting system access to authorized individuals."'
+      - cite: 21 CFR 11.10(g)
+        text: '"Use of authority checks to ensure that only authorized individuals can use the system, electronically sign a record, access the operation or computer system input or output device, alter a record, or perform the operation at hand."'
+    status: tested
+    evidence: tests/pgtap/URS-22_writes_outside_api.sql
+    expected: owner and superuser direct writes refused (LB006); with the guard disabled the forged release goes through and is reported anomaly_detected (session lab_migrator, release not covered by a review)
+    needs: {pgtap: URS-22_writes_outside_api}
+
+  - id: URS-23
+    title: The verifier says verified only with a valid manifest and complete checks
+    statement: >-
+      Verification needs a manifest of the expected format, kept outside the database; without
+      one, or with an incomplete one, the outcome is could_not_verify. The chain head row, the
+      row_digest stored in each row and every lot found in the record tables are checked. Internal
+      checks without a manifest return internally_consistent, never verified.
+    refs:
+      - cite: 21 CFR 11.10(a)
+        text: '"Validation of systems to ensure accuracy, reliability, consistent intended performance, and the ability to discern invalid or altered records."'
+    status: tested
+    evidence: tests/pgtap/URS-23_verifier_inputs.sql
+    expected: could_not_verify without or with an incomplete manifest; anomaly_detected for a moved or deleted head, a changed row_digest, a lot without chain
+    needs: {pgtap: URS-23_verifier_inputs}
+
+  - id: URS-24
+    title: Who did what does not change after the fact
+    statement: >-
+      Printed names are copied into the lot and entry rows when written (signatures already carry
+      theirs). People, user IDs and the migration ledger are anchored in the manifest by count and
+      content, so a privileged rename, password reset or deletion is detected against it.
+    refs:
+      - cite: 21 CFR 11.10(e)
+        text: "Record changes shall not obscure previously recorded information."
+      - cite: 21 CFR 111.260(j)(2)(i)
+        text: '"The initials of the person responsible for weighing or measuring each component used in the batch"'
+    status: tested
+    evidence: tests/pgtap/URS-24_identities.sql; drill D-12
+    expected: export keeps the recorded name after a rename; rename, reset and deletions anomaly_detected
+    needs: {pgtap: URS-24_identities, drill: [D-12]}

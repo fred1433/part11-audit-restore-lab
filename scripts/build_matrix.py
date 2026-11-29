@@ -1,82 +1,80 @@
 #!/usr/bin/env python3
-"""Traceability matrix: requirements.yaml joined with the results of the last run in out/.
+"""Traceability matrix: requirements.yaml joined with the evidence of one run.
 
-Reads out/tests/suite.tap (pgTAP suite, verbose pg_prove), out/tests/reproduction.json (naive
-run) and out/drill/results.tsv (restore drill). Writes out/traceability-matrix.md.
-A tested or simulated requirement without a result, or with a failure, is marked FAIL.
+Reads, under LAB_OUT (default out/): tests/suite.tap (verbose pg_prove), tests/run.json,
+tests/reproduction.json (naive run) and drill/results.tsv, drill/env.tsv (restore drill).
+Writes LAB_OUT/traceability-matrix.md.
+
+Each tested or simulated requirement declares in requirements.yaml the evidence it needs
+("needs": pgtap file, naive reproduction, drill trial IDs). Verdict per requirement:
+  PASS        every needed piece of evidence is present and passed
+  FAIL        a needed piece of evidence failed
+  INCOMPLETE  a needed piece of evidence is missing, interrupted, or from another commit
+Exit status 1 unless every tested or simulated requirement is PASS.
 """
-import json
-import re
+import os
 import sys
 from pathlib import Path
 
 import yaml
 
-OUT = Path("out")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import evidence as ev  # noqa: E402
 
-
-def tap_by_file(path):
-    res, cur = {}, None
-    if not path.exists():
-        return res
-    for line in path.read_text().splitlines():
-        m = re.match(r"^(tests/\S+\.sql) \.\.", line)
-        if m:
-            cur = Path(m.group(1)).stem
-            res[cur] = [0, 0]
-            line = line[m.end():].strip()
-        m = re.match(r"^(not ok|ok) \d+ ", line.strip() + " ")
-        if m and cur:
-            res[cur][1] += 1
-            res[cur][0] += m.group(1) == "ok"
-    return res
+OUT = Path(os.environ.get("LAB_OUT", "out"))
 
 
 def main():
-    reqs = yaml.safe_load(Path("requirements.yaml").read_text())["requirements"]
-    suite = tap_by_file(OUT / "tests" / "suite.tap")
-    repro_path = OUT / "tests" / "reproduction.json"
-    repro = json.loads(repro_path.read_text()) if repro_path.exists() else {}
+    reqs = yaml.safe_load(Path("requirements.yaml").read_text(encoding="utf-8"))["requirements"]
+    files, run_result = ev.pg_prove(OUT / "tests" / "suite.tap")
+    repro = ev.json_file(OUT / "tests" / "reproduction.json") or {}
+    run = ev.json_file(OUT / "tests" / "run.json") or {}
+    env = dict((k, v) for k, v in ev.tsv(OUT / "drill" / "env.tsv", 2))
     drill = {}
-    drill_path = OUT / "drill" / "results.tsv"
-    if drill_path.exists():
-        for line in drill_path.read_text().splitlines():
-            p = line.split("\t")
-            if len(p) >= 6:
-                for r in re.findall(r"URS-\d+", p[1]):
-                    drill.setdefault(r, []).append((p[0], p[5]))
-    env = {}
-    env_path = OUT / "drill" / "env.tsv"
-    if env_path.exists():
-        env = dict(l.split("\t", 1) for l in env_path.read_text().splitlines() if "\t" in l)
+    for r in ev.tsv(OUT / "drill" / "results.tsv", 6):
+        drill[r[0]] = r[5]
+    commits = {c for c in (run.get("commit"), env.get("commit")) if c}
+    mixed = len(commits) > 1
 
-    rows, failures = [], 0
+    rows, bad = [], 0
     for r in reqs:
-        rid, status = r["id"], r["status"]
+        rid, status, needs = r["id"], r["status"], r.get("needs") or {}
         refs = "; ".join(x["cite"] for x in r.get("refs", []))
-        obtained, verdict = [], "n/a"
+        obtained, verdicts = [], []
         if status in ("tested", "simulated"):
-            stem = next((s for s in suite if s.startswith(rid + "_")), None)
-            if stem:
-                ok, n = suite[stem]
-                obtained.append(f"pgTAP {ok}/{n}")
-            if rid in repro:
-                obtained.append(f"naive run: {len(repro[rid]['failed'])} red as expected")
-            if rid in drill:
-                obtained.append("drill " + ", ".join(f"{i} {v}" for i, v in drill[rid]))
-            good = bool(obtained) and (not stem or suite[stem][0] == suite[stem][1]) \
-                and all(v == "PASS" for _, v in drill.get(rid, []))
-            verdict = "PASS" if good else "FAIL"
-            failures += verdict == "FAIL"
+            if not needs:
+                verdicts.append("INCOMPLETE"); obtained.append("no evidence declared in requirements.yaml")
+            if "pgtap" in needs:
+                v, detail = ev.file_verdict(files.get(needs["pgtap"]), run_result)
+                verdicts.append(v); obtained.append(detail if v == "PASS" else f"pgTAP {v}: {detail}")
+            if needs.get("naive"):
+                x = repro.get(rid)
+                if x is None:
+                    verdicts.append("INCOMPLETE"); obtained.append("naive run: no result")
+                elif x.get("as_expected") is True:
+                    verdicts.append("PASS"); obtained.append(f"naive run: {len(x['failed'])} red as expected")
+                else:
+                    verdicts.append("FAIL"); obtained.append("naive run: not red where expected")
+            for d in needs.get("drill", []):
+                v = drill.get(d)
+                verdicts.append("PASS" if v == "PASS" else ("INCOMPLETE" if v is None else "FAIL"))
+                obtained.append(f"{d} {v or 'missing'}")
+            if mixed and (needs.get("drill") and ("pgtap" in needs or needs.get("naive"))):
+                verdicts.append("INCOMPLETE"); obtained.append("tests and drill come from different commits")
+            verdict = "FAIL" if "FAIL" in verdicts else ("INCOMPLETE" if "INCOMPLETE" in verdicts else "PASS")
+            bad += verdict != "PASS"
+        else:
+            verdict = "n/a"
         rows.append((rid, r["title"], refs, status, r.get("evidence", ""), r.get("expected", ""),
-                     "; ".join(obtained) or "", verdict))
+                     "; ".join(obtained), verdict))
 
     lines = ["# Traceability matrix", "",
-             "Generated by `scripts/build_matrix.py` from `requirements.yaml` and the results of one run.",
-             "Illustration lab with synthetic data, not a validated system.", ""]
-    if env:
-        lines += [f"Run: {env.get('started_utc', '')} | commit {env.get('commit', '')[:12]} | "
-                  f"{env.get('source_server', '').split(' on ')[0]} | {env.get('ci_run', 'local run')}", ""]
+             "Generated by `scripts/build_matrix.py` from `requirements.yaml` and the evidence of one run.",
+             "Illustration lab with synthetic data, not a validated system. A requirement is PASS only when",
+             "every piece of evidence it declares is present, complete and passed.", ""]
+    lines += [f"Run: tests {run.get('started_utc', 'missing')} | drill {env.get('started_utc', 'missing')} | "
+              f"commit {', '.join(sorted(c[:12] for c in commits)) or 'unknown'} | pg_prove result {run_result or 'missing'} | "
+              f"{env.get('source_server', '').split(' on ')[0] or 'server unknown'} | {env.get('ci_run', 'local run')}", ""]
     lines += ["| URS | Requirement | References | Status | Test or evidence | Expected | Obtained | Verdict |",
               "|---|---|---|---|---|---|---|---|"]
     for row in rows:
@@ -85,9 +83,10 @@ def main():
     for r in reqs:
         counts[r["status"]] = counts.get(r["status"], 0) + 1
     lines += ["", "Status counts: " + ", ".join(f"{k} {v}" for k, v in counts.items()) + "."]
-    (OUT / "traceability-matrix.md").write_text("\n".join(lines) + "\n")
-    print(f"matrix: out/traceability-matrix.md ({failures} FAIL)", file=sys.stderr)
-    sys.exit(1 if failures else 0)
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "traceability-matrix.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"matrix: {OUT / 'traceability-matrix.md'} ({bad} not PASS)", file=sys.stderr)
+    sys.exit(1 if bad else 0)
 
 
 if __name__ == "__main__":

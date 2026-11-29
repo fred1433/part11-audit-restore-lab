@@ -57,16 +57,13 @@ jobs:
           psql --version; pg_dump --version; pg_prove --version; node --version
           psql -At -c 'SELECT version()'
 
-      - name: Canonical vectors are self-consistent
-        run: python3 canon/check_vectors.py
-
-      - name: pgTAP suite, then the naive scenarios (must fail)
+      - name: canon_v1 vectors (SQL-independent), evidence generators, pgTAP suite, naive scenarios (must fail)
         run: make test
 
       - name: Restore drill
         run: make drill
 
-      - name: Traceability matrix
+      - name: Traceability matrix (fails unless every tested requirement has all its evidence)
         if: always()
         run: make matrix
 
@@ -84,10 +81,12 @@ jobs:
           name: evidence
           path: |
             out/tests/*.tap
-            out/tests/reproduction.json
+            out/tests/*.json
             out/drill/*.md
             out/drill/*.tsv
             out/drill/*.txt
             out/drill/*.tap
-            out/drill/manifest.json
+            out/drill/*.log
+            out/drill/*.json
+            out/drill/suite/tests/*.tap
             out/traceability-matrix.md

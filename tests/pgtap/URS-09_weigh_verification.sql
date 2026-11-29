@@ -2,7 +2,9 @@
 --         (after 21 CFR 111.260(j)(2)(i) and (ii): who weighed, who verified).
 \i tests/lib/begin.sql
 SELECT plan(5);
+\o /dev/null
 SELECT lab_test.open_lot('T09-LOT');
+\o
 SELECT lab_test.rec('T09-LOT', 'op.moreno', 'WEIGH', 'magnesium glycinate', NULL, 41.250, 'kg', NULL) AS w \gset
 
 SELECT throws_ok(format('SELECT lab_test.verify_entry(%s, ''op.moreno'')', :w),

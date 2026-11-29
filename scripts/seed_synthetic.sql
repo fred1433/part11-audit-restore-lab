@@ -1,10 +1,15 @@
 -- Synthetic dataset for the restore drill: one released lot with a correction and signatures,
--- one lot still open. Every name, value and identifier is invented. Written through the API,
--- as the application role, in the writer's time zone.
+-- one lot still open. Every name, value and identifier is invented. Run by restore_drill.sh
+-- through a real connection of the application login (lab_app), in the writer's time zone.
 \set ON_ERROR_STOP 1
 \o /dev/null
 SET TimeZone = 'America/Chicago';
-SET ROLE lab_app;
+SELECT session_user = 'lab_app' AS is_app \gset
+\if :is_app
+\else
+  \echo 'seed_synthetic.sql must be run by the application login lab_app'
+  \quit 3
+\endif
 
 SELECT batch.open_lot('op.moreno', 'synthetic-op1', 'SYN-LOT-0001',
                       'Magnesium glycinate 200 mg capsules (synthetic)', 'MMR-SYN-07 rev 3');
@@ -35,5 +40,4 @@ SELECT batch.record_entry('op.patel', 'synthetic-op2', 'SYN-LOT-0002', 'WEIGH', 
                           NULL, 8.10, 'kg', NULL);
 SELECT batch.record_entry('op.patel', 'synthetic-op2', 'SYN-LOT-0002', 'BLEND', 'blend time',
                           NULL, NULL, NULL, interval '22 minutes 30 seconds');
-RESET ROLE;
 \o

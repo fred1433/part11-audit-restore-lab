@@ -13,12 +13,13 @@
       "unit": "kg",
       "duration": null,
       "performed_by": "P-OP1",
+      "performed_by_name": "Alex Moreno (synthetic)",
       "performed_at": "2026-11-29T08:03:07.123456-06:00",
       "supersedes_entry_id": null,
       "correction_reason": null
     },
-    "canonical_text": "canon_v1\ntable=batch.entry\nentry_id=1\nlot_id=SYN-LOT-0001\nstep_code=WEIGH\nfield_name=magnesium glycinate\nvalue_text=\\N\nvalue_num=41.250\nunit=kg\nduration=\\N\nperformed_by=P-OP1\nperformed_at=2026-11-29T14:03:07.123456Z\nsupersedes_entry_id=\\N\ncorrection_reason=\\N\n",
-    "sha256": "7823c1b9c38d820ab1bba2ca1966b82239e16f75a43b0ea4fb6f1e61282d8826"
+    "canonical_text": "canon_v1\ntable=batch.entry\nentry_id=1\nlot_id=SYN-LOT-0001\nstep_code=WEIGH\nfield_name=magnesium glycinate\nvalue_text=\\N\nvalue_num=41.250\nunit=kg\nduration=\\N\nperformed_by=P-OP1\nperformed_by_name=Alex Moreno (synthetic)\nperformed_at=2026-11-29T14:03:07.123456Z\nsupersedes_entry_id=\\N\ncorrection_reason=\\N\n",
+    "sha256": "9a114b9508b424dcac5553123c692c891872f4b189bbe85c4bbdd3013d87dc30"
   },
   {
     "name": "entry-numeric-scale",
@@ -34,12 +35,13 @@
       "unit": "kg",
       "duration": null,
       "performed_by": "P-OP1",
+      "performed_by_name": "Alex Moreno (synthetic)",
       "performed_at": "2026-11-29T14:03:07.123456Z",
       "supersedes_entry_id": null,
       "correction_reason": null
     },
-    "canonical_text": "canon_v1\ntable=batch.entry\nentry_id=1\nlot_id=SYN-LOT-0001\nstep_code=WEIGH\nfield_name=magnesium glycinate\nvalue_text=\\N\nvalue_num=41.25\nunit=kg\nduration=\\N\nperformed_by=P-OP1\nperformed_at=2026-11-29T14:03:07.123456Z\nsupersedes_entry_id=\\N\ncorrection_reason=\\N\n",
-    "sha256": "97952e31512c4386d757ce3eaf60a1a0864f0db30ef5d19d337f0b57063b2708"
+    "canonical_text": "canon_v1\ntable=batch.entry\nentry_id=1\nlot_id=SYN-LOT-0001\nstep_code=WEIGH\nfield_name=magnesium glycinate\nvalue_text=\\N\nvalue_num=41.25\nunit=kg\nduration=\\N\nperformed_by=P-OP1\nperformed_by_name=Alex Moreno (synthetic)\nperformed_at=2026-11-29T14:03:07.123456Z\nsupersedes_entry_id=\\N\ncorrection_reason=\\N\n",
+    "sha256": "172ea4029ccde2a771ccf830f80c47c18470fbc10d34d1d3e20835aa89ca7465"
   },
   {
     "name": "entry-empty-string",
@@ -55,12 +57,13 @@
       "unit": "",
       "duration": null,
       "performed_by": "P-OP2",
+      "performed_by_name": "Sam Patel (synthetic)",
       "performed_at": "2026-11-29T15:00:00.000001Z",
       "supersedes_entry_id": null,
       "correction_reason": null
     },
-    "canonical_text": "canon_v1\ntable=batch.entry\nentry_id=7\nlot_id=SYN-LOT-0001\nstep_code=IPC\nfield_name=appearance\nvalue_text=\nvalue_num=0\nunit=\nduration=\\N\nperformed_by=P-OP2\nperformed_at=2026-11-29T15:00:00.000001Z\nsupersedes_entry_id=\\N\ncorrection_reason=\\N\n",
-    "sha256": "409f96aecd0171607f1f822674feecd700c6195ca7ee6f101ca8e2edf714c50f"
+    "canonical_text": "canon_v1\ntable=batch.entry\nentry_id=7\nlot_id=SYN-LOT-0001\nstep_code=IPC\nfield_name=appearance\nvalue_text=\nvalue_num=0\nunit=\nduration=\\N\nperformed_by=P-OP2\nperformed_by_name=Sam Patel (synthetic)\nperformed_at=2026-11-29T15:00:00.000001Z\nsupersedes_entry_id=\\N\ncorrection_reason=\\N\n",
+    "sha256": "8b449fb5de06e21dc24c501a0717145a126b117a2bf59bb5f0f6b30289a4bf7a"
   },
   {
     "name": "entry-correction-escapes",
@@ -74,14 +77,15 @@
       "value_text": null,
       "value_num": null,
       "unit": null,
-      "duration": "00:20:00",
+      "duration": "P0M0DT1200.000000S",
       "performed_by": "P-OP2",
+      "performed_by_name": "Sam Patel (synthetic)",
       "performed_at": "2026-11-29T16:45:30.5Z",
       "supersedes_entry_id": 9,
       "correction_reason": "Timer read 20 min, not 25 min.\nSee log C:\\logs\\blend.txt (µ-balance, café)"
     },
-    "canonical_text": "canon_v1\ntable=batch.entry\nentry_id=12\nlot_id=SYN-LOT-0001\nstep_code=BLEND\nfield_name=blend time\nvalue_text=\\N\nvalue_num=\\N\nunit=\\N\nduration=P0M0DT1200.000000S\nperformed_by=P-OP2\nperformed_at=2026-11-29T16:45:30.500000Z\nsupersedes_entry_id=9\ncorrection_reason=Timer read 20 min, not 25 min.\\nSee log C:\\\\logs\\\\blend.txt (µ-balance, café)\n",
-    "sha256": "b7da8715cf8b69469d3c2c4b6c6b0edfe70f9748d84ef3368abc70060b8d7324"
+    "canonical_text": "canon_v1\ntable=batch.entry\nentry_id=12\nlot_id=SYN-LOT-0001\nstep_code=BLEND\nfield_name=blend time\nvalue_text=\\N\nvalue_num=\\N\nunit=\\N\nduration=P0M0DT1200.000000S\nperformed_by=P-OP2\nperformed_by_name=Sam Patel (synthetic)\nperformed_at=2026-11-29T16:45:30.500000Z\nsupersedes_entry_id=9\ncorrection_reason=Timer read 20 min, not 25 min.\\nSee log C:\\\\logs\\\\blend.txt (µ-balance, café)\n",
+    "sha256": "3b2d5838411463e88c2d901cddf6b793c4c7f19de4605ac3378d24851b38323b"
   },
   {
     "name": "zero-microseconds",
@@ -97,12 +101,13 @@
       "unit": "kg",
       "duration": null,
       "performed_by": "P-OP2",
+      "performed_by_name": "Sam Patel (synthetic)",
       "performed_at": "2026-11-29T14:03:07Z",
       "supersedes_entry_id": null,
       "correction_reason": null
     },
-    "canonical_text": "canon_v1\ntable=batch.entry\nentry_id=3\nlot_id=SYN-LOT-0002\nstep_code=WEIGH\nfield_name=magnesium glycinate\nvalue_text=\\N\nvalue_num=40.980\nunit=kg\nduration=\\N\nperformed_by=P-OP2\nperformed_at=2026-11-29T14:03:07.000000Z\nsupersedes_entry_id=\\N\ncorrection_reason=\\N\n",
-    "sha256": "4368305ac86bead24a680d507748ccdd4952a391c354fcd72a34801c57c66f56"
+    "canonical_text": "canon_v1\ntable=batch.entry\nentry_id=3\nlot_id=SYN-LOT-0002\nstep_code=WEIGH\nfield_name=magnesium glycinate\nvalue_text=\\N\nvalue_num=40.980\nunit=kg\nduration=\\N\nperformed_by=P-OP2\nperformed_by_name=Sam Patel (synthetic)\nperformed_at=2026-11-29T14:03:07.000000Z\nsupersedes_entry_id=\\N\ncorrection_reason=\\N\n",
+    "sha256": "d0c155116edb7012f938d196df4e8f8272fc59500bfeac518c39d02dbad0975d"
   },
   {
     "name": "signature-lot-release",
@@ -132,9 +137,109 @@
       "product_name": "Magnesium glycinate 200 mg capsules (synthetic)",
       "master_record_ref": "MMR-SYN-07 rev 3",
       "opened_by": "P-OP1",
+      "opened_by_name": "Alex Moreno (synthetic)",
       "opened_at": "2026-11-29T13:58:00.000250Z"
     },
-    "canonical_text": "canon_v1\ntable=batch.lot\nlot_id=SYN-LOT-0001\nproduct_name=Magnesium glycinate 200 mg capsules (synthetic)\nmaster_record_ref=MMR-SYN-07 rev 3\nopened_by=P-OP1\nopened_at=2026-11-29T13:58:00.000250Z\n",
-    "sha256": "7892df78a079c79291c978cb2639eafd6b002a5b81505efaba83b45b424276ea"
+    "canonical_text": "canon_v1\ntable=batch.lot\nlot_id=SYN-LOT-0001\nproduct_name=Magnesium glycinate 200 mg capsules (synthetic)\nmaster_record_ref=MMR-SYN-07 rev 3\nopened_by=P-OP1\nopened_by_name=Alex Moreno (synthetic)\nopened_at=2026-11-29T13:58:00.000250Z\n",
+    "sha256": "7c909460da04766f1e8777b7c51cc7ec9d6ff969194bc3a0460f9c1ebceccb5d"
+  },
+  {
+    "name": "entry-interval-components",
+    "note": "A duration keeps months, days and seconds apart, with six decimals (1 mon 2 days 01:02:03.5).",
+    "table": "batch.entry",
+    "row": {
+      "entry_id": 20,
+      "lot_id": "SYN-LOT-0002",
+      "step_code": "HOLD",
+      "field_name": "hold time",
+      "value_text": null,
+      "value_num": null,
+      "unit": null,
+      "duration": "P1M2DT3723.500000S",
+      "performed_by": "P-OP2",
+      "performed_by_name": "Sam Patel (synthetic)",
+      "performed_at": "2026-11-30T09:00:00.000100Z",
+      "supersedes_entry_id": null,
+      "correction_reason": null
+    },
+    "canonical_text": "canon_v1\ntable=batch.entry\nentry_id=20\nlot_id=SYN-LOT-0002\nstep_code=HOLD\nfield_name=hold time\nvalue_text=\\N\nvalue_num=\\N\nunit=\\N\nduration=P1M2DT3723.500000S\nperformed_by=P-OP2\nperformed_by_name=Sam Patel (synthetic)\nperformed_at=2026-11-30T09:00:00.000100Z\nsupersedes_entry_id=\\N\ncorrection_reason=\\N\n",
+    "sha256": "9bcbd329e8aca6108a252659244bd5c2e124b62da638042712df91859edbb120"
+  },
+  {
+    "name": "event-first-of-chain",
+    "note": "First audit event of a chain: prev_hash is NULL (\\N); recorded_at in UTC; db_session is the login role.",
+    "table": "audit.event",
+    "row": {
+      "chain_id": "SYN-LOT-0001",
+      "chain_seq": 1,
+      "row_table": "batch.lot",
+      "row_key": "SYN-LOT-0001",
+      "row_digest": "1d2c3b4a59687766554433221100ffeeddccbbaa99887766554433221100ffee",
+      "prev_hash": null,
+      "recorded_at": "2026-11-29T07:58:00.000250-06:00",
+      "db_session": "lab_app"
+    },
+    "canonical_text": "canon_v1\ntable=audit.event\nchain_id=SYN-LOT-0001\nchain_seq=1\nrow_table=batch.lot\nrow_key=SYN-LOT-0001\nrow_digest=1d2c3b4a59687766554433221100ffeeddccbbaa99887766554433221100ffee\nprev_hash=\\N\nrecorded_at=2026-11-29T13:58:00.000250Z\ndb_session=lab_app\n",
+    "sha256": "09ed133e0a1c22f5ebd1a9fc69291655c0b026237125c477d94e220752fac750"
+  },
+  {
+    "name": "event-linked",
+    "note": "A later event carries the hash of the previous one.",
+    "table": "audit.event",
+    "row": {
+      "chain_id": "SYN-LOT-0001",
+      "chain_seq": 2,
+      "row_table": "batch.entry",
+      "row_key": "1",
+      "row_digest": "7823c1b9c38d820ab1bba2ca1966b82239e16f75a43b0ea4fb6f1e61282d8826",
+      "prev_hash": "0f0e0d0c0b0a09080706050403020100f0e0d0c0b0a090807060504030201000",
+      "recorded_at": "2026-11-29T14:03:07.123500Z",
+      "db_session": "lab_app"
+    },
+    "canonical_text": "canon_v1\ntable=audit.event\nchain_id=SYN-LOT-0001\nchain_seq=2\nrow_table=batch.entry\nrow_key=1\nrow_digest=7823c1b9c38d820ab1bba2ca1966b82239e16f75a43b0ea4fb6f1e61282d8826\nprev_hash=0f0e0d0c0b0a09080706050403020100f0e0d0c0b0a090807060504030201000\nrecorded_at=2026-11-29T14:03:07.123500Z\ndb_session=lab_app\n",
+    "sha256": "12e7feb3af2022dbbc2776eae63c6e5a3b154cf3125bb6c659b8422b3158edb5"
+  },
+  {
+    "name": "lot-snapshot",
+    "note": "What a lot-level signature binds to: every audited row up to the position before the signature, with its digest; a missing row is \\N.",
+    "table": "batch.lot_snapshot",
+    "row": {
+      "lot_id": "SYN-LOT-0001",
+      "upto_chain_seq": 3,
+      "items": [
+        {
+          "chain_seq": 1,
+          "row_table": "batch.lot",
+          "row_key": "SYN-LOT-0001",
+          "row_digest": "1d2c3b4a59687766554433221100ffeeddccbbaa99887766554433221100ffee"
+        },
+        {
+          "chain_seq": 2,
+          "row_table": "batch.entry",
+          "row_key": "1",
+          "row_digest": "7823c1b9c38d820ab1bba2ca1966b82239e16f75a43b0ea4fb6f1e61282d8826"
+        },
+        {
+          "chain_seq": 3,
+          "row_table": "batch.signature",
+          "row_key": "1",
+          "row_digest": null
+        }
+      ]
+    },
+    "canonical_text": "canon_v1\ntable=batch.lot_snapshot\nlot_id=SYN-LOT-0001\nupto_chain_seq=3\nitem=1:batch.lot:SYN-LOT-0001:1d2c3b4a59687766554433221100ffeeddccbbaa99887766554433221100ffee\nitem=2:batch.entry:1:7823c1b9c38d820ab1bba2ca1966b82239e16f75a43b0ea4fb6f1e61282d8826\nitem=3:batch.signature:1:\\N\n",
+    "sha256": "4271dcaead059840426b231b0ea64109a4e43104b0f076f73cae1a257a2b6da2"
+  },
+  {
+    "name": "person",
+    "note": "Reference row: a boolean is t or f.",
+    "table": "batch.person",
+    "row": {
+      "person_id": "P-QA1",
+      "printed_name": "Robin Okafor (synthetic)",
+      "is_quality": true
+    },
+    "canonical_text": "canon_v1\ntable=batch.person\nperson_id=P-QA1\nprinted_name=Robin Okafor (synthetic)\nis_quality=t\n",
+    "sha256": "92889dfae1c9a232fb73a350e2ad6f521e01e3a93b09b9ab0cafd2513ad6a168"
   }
 ]

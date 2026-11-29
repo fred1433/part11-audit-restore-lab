@@ -40,6 +40,7 @@ function canonEntry(r) {
     `unit=${text(r.unit)}`,
     'duration=\\N',
     `performed_by=${text(r.performed_by)}`,
+    `performed_by_name=${text(r.performed_by_name)}`,
     `performed_at=${ts(r.performed_at)}`,
     `supersedes_entry_id=${num(r.supersedes_entry_id)}`,
     `correction_reason=${text(r.correction_reason)}`,

@@ -8,18 +8,28 @@ DROP SCHEMA IF EXISTS lab_test CASCADE;
 DROP SCHEMA IF EXISTS scenario CASCADE;
 CREATE SCHEMA lab_test;
 
--- Run one statement with the exact privileges of a role, then return to the test session.
--- If the statement fails, the error propagates (throws_ok's own rollback restores the role).
+-- Run one statement as a login role, then return to the test session.
+--   'lab_app'   SET LOCAL SESSION AUTHORIZATION lab_app: session_user and current_user are both
+--               lab_app, so the statement has the application's exact privileges and its audit
+--               events carry db_session = lab_app, as from a real application connection.
+--   'lab_owner' the migration login (session_user lab_migrator) that has done SET ROLE lab_owner.
+-- If the statement fails, the error propagates (the enclosing subtransaction restores the session).
 CREATE FUNCTION lab_test.as_role(p_role text, q text) RETURNS text LANGUAGE plpgsql AS $$
 DECLARE v text;
 BEGIN
-  EXECUTE format('SET LOCAL ROLE %I', p_role);
+  IF p_role = 'lab_owner' THEN
+    SET LOCAL SESSION AUTHORIZATION lab_migrator;
+    SET LOCAL ROLE lab_owner;
+  ELSE
+    EXECUTE format('SET LOCAL SESSION AUTHORIZATION %I', p_role);
+  END IF;
   IF q ~* '^\s*(select|with|values)\M' OR q ~* '\mreturning\M' THEN
     EXECUTE q INTO v;
   ELSE
     EXECUTE q;
   END IF;
   RESET ROLE;
+  RESET SESSION AUTHORIZATION;
   RETURN v;
 END $$;
 
@@ -84,17 +94,75 @@ BEGIN
   PERFORM lab_test.sign_lot(p_lot, p_user, 'approved for release');
 END $$;
 
-CREATE FUNCTION lab_test.canon_of(p_table text, p_row jsonb) RETURNS text LANGUAGE sql AS $$
-  SELECT CASE p_table
+-- Builds the canonical text of a vector row (canon/canon_v1_vectors.json) with the SQL encoders.
+CREATE FUNCTION lab_test.canon_of(p_table text, p_row jsonb) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+  RETURN CASE p_table
     WHEN 'batch.lot' THEN canon.v1_lot(jsonb_populate_record(NULL::batch.lot, p_row))
     WHEN 'batch.entry' THEN canon.v1_entry(jsonb_populate_record(NULL::batch.entry, p_row))
     WHEN 'batch.signature' THEN canon.v1_signature(jsonb_populate_record(NULL::batch.signature, p_row))
-  END
-$$;
+    WHEN 'batch.person' THEN canon.v1_person(jsonb_populate_record(NULL::batch.person, p_row))
+    WHEN 'audit.event' THEN canon.v1_event(p_row ->> 'chain_id', (p_row ->> 'chain_seq')::bigint, p_row ->> 'row_table',
+                                           p_row ->> 'row_key', p_row ->> 'row_digest', p_row ->> 'prev_hash',
+                                           (p_row ->> 'recorded_at')::timestamptz, p_row ->> 'db_session')
+    WHEN 'batch.lot_snapshot' THEN
+      'canon_v1' || chr(10) || 'table=batch.lot_snapshot' || chr(10)
+      || 'lot_id=' || canon.v1_text(p_row ->> 'lot_id') || chr(10)
+      || 'upto_chain_seq=' || canon.v1_int((p_row ->> 'upto_chain_seq')::bigint) || chr(10)
+      || coalesce((SELECT string_agg('item=' || (i ->> 'chain_seq') || ':' || (i ->> 'row_table') || ':' || (i ->> 'row_key')
+                                     || ':' || canon.v1_text(i ->> 'row_digest') || chr(10), '' ORDER BY (i ->> 'chain_seq')::bigint)
+                     FROM jsonb_array_elements(p_row -> 'items') i), '')
+  END;
+END $$;
 
--- Connection string for dblink sessions to this same database (local socket).
+-- Connection string for dblink sessions to this same database (local socket, as the test
+-- session's own administrator; lab_test.app_session then becomes lab_app).
 CREATE FUNCTION lab_test.self_conn() RETURNS text LANGUAGE sql AS $$
   SELECT format('dbname=%s user=%s', current_database(), session_user)
+$$;
+
+-- A separate session acting as the application login (session_user = lab_app). Returns its pid.
+CREATE FUNCTION lab_test.app_session(p_name text) RETURNS int LANGUAGE plpgsql AS $$
+DECLARE v_pid int;
+BEGIN
+  PERFORM dblink_connect(p_name, lab_test.self_conn());
+  PERFORM dblink_exec(p_name, 'SET SESSION AUTHORIZATION lab_app');
+  SELECT t.pid INTO v_pid FROM dblink(p_name, 'SELECT pg_backend_pid()') AS t (pid int);
+  RETURN v_pid;
+END $$;
+
+-- After dblink_send_query: wait until that session is either waiting for a lock (seen in
+-- pg_stat_activity) or done. Observation, not a fixed delay; fails after p_timeout.
+CREATE FUNCTION lab_test.wait_blocked_or_done(p_name text, p_pid int, p_timeout interval DEFAULT '30 seconds')
+RETURNS text LANGUAGE plpgsql AS $$
+DECLARE v_deadline timestamptz := clock_timestamp() + p_timeout;
+BEGIN
+  LOOP
+    PERFORM pg_stat_clear_snapshot();
+    IF EXISTS (SELECT 1 FROM pg_stat_activity WHERE pid = p_pid AND wait_event_type = 'Lock') THEN
+      RETURN 'blocked';
+    END IF;
+    IF dblink_is_busy(p_name) = 0 THEN
+      RETURN 'done';
+    END IF;
+    IF clock_timestamp() > v_deadline THEN
+      RAISE EXCEPTION 'session % neither blocked nor finished within %', p_name, p_timeout;
+    END IF;
+  END LOOP;
+END $$;
+
+-- Result of a query sent with dblink_send_query through scenario.try ('ok ...' or 'error <SQLSTATE>').
+CREATE FUNCTION lab_test.result_of(p_name text) RETURNS text LANGUAGE plpgsql AS $$
+DECLARE v text;
+BEGIN
+  SELECT t.r INTO v FROM dblink_get_result(p_name) AS t (r text);
+  PERFORM 1 FROM dblink_get_result(p_name) AS t (r text);   -- consume the end of the result set
+  RETURN v;
+END $$;
+
+-- A lot id unique to this run, so files that commit through dblink can be rerun on one database.
+CREATE FUNCTION lab_test.run_id(p_prefix text) RETURNS text LANGUAGE sql VOLATILE AS $$
+  SELECT upper(p_prefix || '-' || left(md5(clock_timestamp()::text || random()::text), 6))
 $$;
 
 -- Fault injection: what a superuser can do. Rewrite one entry, then recompute every digest,
@@ -128,8 +196,20 @@ END $$;
 -- ---------------------------------------------------------------------------------------
 -- Scenario support: the NAIVE implementations that produce false alarms, next to the fixed
 -- path. psql variable :impl selects which one a scenario test exercises (naive | fixed).
+-- The fixed path verifies against a manifest taken by the test after writing (p_manifest).
 CREATE SCHEMA scenario;
 GRANT USAGE ON SCHEMA scenario TO lab_app;
+
+-- Run one statement and report its outcome instead of raising: 'ok <value>' or 'error <SQLSTATE>'.
+-- Used by the concurrency tests, so that a refused call leaves its session usable.
+CREATE FUNCTION scenario.try(q text) RETURNS text LANGUAGE plpgsql AS $$
+DECLARE v text;
+BEGIN
+  EXECUTE q INTO v;
+  RETURN 'ok ' || coalesce(v, '');
+EXCEPTION WHEN OTHERS THEN
+  RETURN 'error ' || SQLSTATE;
+END $$;
 
 -- (a) digest of the row's text representation, as the current session prints it.
 CREATE TABLE scenario.naive_digest (entry_id bigint PRIMARY KEY, digest text NOT NULL);
@@ -140,23 +220,29 @@ CREATE FUNCTION scenario.record_naive_digests(p_lot text) RETURNS void LANGUAGE 
   INSERT INTO scenario.naive_digest SELECT e.entry_id, scenario.naive_row_text_digest(e)
     FROM batch.entry e WHERE e.lot_id = p_lot ON CONFLICT DO NOTHING
 $$;
-CREATE FUNCTION scenario.verify_session_text(p_impl text, p_lot text) RETURNS text LANGUAGE sql STABLE AS $$
-  SELECT CASE WHEN p_impl = 'naive' THEN
-           CASE WHEN EXISTS (SELECT 1 FROM batch.entry e JOIN scenario.naive_digest n USING (entry_id)
+CREATE FUNCTION scenario.verify_session_text(p_impl text, p_lot text, p_manifest jsonb) RETURNS text
+LANGUAGE plpgsql STABLE AS $$
+BEGIN
+  IF p_impl = 'naive' THEN
+    RETURN CASE WHEN EXISTS (SELECT 1 FROM batch.entry e JOIN scenario.naive_digest n USING (entry_id)
                               WHERE e.lot_id = p_lot AND n.digest <> scenario.naive_row_text_digest(e))
-                THEN 'anomaly_detected' ELSE 'verified' END
-         ELSE audit.verify_outcome(p_lot) END
-$$;
+                THEN 'anomaly_detected' ELSE 'verified' END;
+  END IF;
+  RETURN audit.verify_outcome(p_lot, p_manifest);
+END $$;
 
 -- (b) digest computed by the client (tests/scenarios/node_client_digest.mjs), stored with the row.
 CREATE TABLE scenario.client_digest (entry_id bigint PRIMARY KEY, digest text NOT NULL);
-CREATE FUNCTION scenario.verify_client_digest(p_impl text, p_lot text) RETURNS text LANGUAGE sql STABLE AS $$
-  SELECT CASE WHEN p_impl = 'naive' THEN
-           CASE WHEN EXISTS (SELECT 1 FROM batch.entry e JOIN scenario.client_digest c USING (entry_id)
+CREATE FUNCTION scenario.verify_client_digest(p_impl text, p_lot text, p_manifest jsonb) RETURNS text
+LANGUAGE plpgsql STABLE AS $$
+BEGIN
+  IF p_impl = 'naive' THEN
+    RETURN CASE WHEN EXISTS (SELECT 1 FROM batch.entry e JOIN scenario.client_digest c USING (entry_id)
                               WHERE e.lot_id = p_lot AND c.digest <> canon.sha256_hex(canon.v1_entry(e)))
-                THEN 'anomaly_detected' ELSE 'verified' END
-         ELSE audit.verify_outcome(p_lot) END
-$$;
+                THEN 'anomaly_detected' ELSE 'verified' END;
+  END IF;
+  RETURN audit.verify_outcome(p_lot, p_manifest);
+END $$;
 
 -- (c) chain append that reads the head without locking it.
 CREATE TABLE scenario.naive_event (
@@ -189,10 +275,10 @@ BEGIN
   RETURN batch.record_entry('op.moreno', 'synthetic-op1', p_chain, 'NOTE', 'operator note', p_payload, NULL, NULL, NULL);
 END $$;
 
-CREATE FUNCTION scenario.verify_chain(p_impl text, p_chain text) RETURNS text LANGUAGE plpgsql STABLE AS $$
+CREATE FUNCTION scenario.verify_chain(p_impl text, p_chain text, p_manifest jsonb) RETURNS text LANGUAGE plpgsql STABLE AS $$
 DECLARE r scenario.naive_event; v_expect bigint := 1; v_prev text := NULL;
 BEGIN
-  IF p_impl <> 'naive' THEN RETURN audit.verify_outcome(p_chain); END IF;
+  IF p_impl <> 'naive' THEN RETURN audit.verify_outcome(p_chain, p_manifest); END IF;
   FOR r IN SELECT * FROM scenario.naive_event WHERE chain_id = p_chain ORDER BY chain_seq, event_id LOOP
     IF r.chain_seq <> v_expect OR r.prev_hash IS DISTINCT FROM v_prev THEN RETURN 'anomaly_detected'; END IF;
     v_prev := r.event_hash; v_expect := r.chain_seq + 1;
@@ -219,4 +305,4 @@ BEGIN
 END $$;
 
 GRANT EXECUTE ON FUNCTION scenario.start_chain(text, text), scenario.append(text, text, text),
-                          scenario.naive_append(text, text) TO lab_app;
+                          scenario.naive_append(text, text), scenario.try(text) TO lab_app;

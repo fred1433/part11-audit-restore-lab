@@ -4,6 +4,8 @@ set -euo pipefail
 
 : "${LAB_MIGRATOR_PASSWORD:=local-lab-only-migrator}"
 export LAB_MIGRATOR_PASSWORD
+: "${LAB_APP_PASSWORD:=local-lab-only-app}"
+export LAB_APP_PASSWORD
 : "${LAB_OUT:=out}"
 export LAB_OUT
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
