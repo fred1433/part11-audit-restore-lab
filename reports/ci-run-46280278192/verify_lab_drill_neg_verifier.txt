@@ -1,0 +1,4 @@
+(catalog) | anomaly_detected | the catalog (functions, triggers and their state, casts, tables, other objects) differs from the one recorded in the manifest
+identities | verified | chain: head seq 9 28cb8e2122f3 matches the external manifest
+SYN-LOT-0001 | verified | chain: head seq 11 52e6479448bc matches the external manifest
+SYN-LOT-0002 | verified | chain: head seq 5 463fd24682ad matches the external manifest

@@ -1,24 +1,24 @@
 BATCH PRODUCTION RECORD - SYNTHETIC DATA, ILLUSTRATION ONLY
 Free text is quoted, with line breaks, quotes and backslashes escaped as \n, \" and \\.
 Lot: SYN-LOT-0001 | Product: "Magnesium glycinate 200 mg capsules (synthetic)" | Master record: "MMR-SYN-07 rev 3"
-Opened: 2026-11-29T15:29:43.810261Z by "Alex Moreno (synthetic)" [P-OP1]
+Opened: 2026-11-29T15:47:18.674628Z by "Alex Moreno (synthetic)" [P-OP1]
 Status: released
 Times are database server time, UTC.
 
 ENTRIES
-entry #1 | WEIGH | "magnesium glycinate" = 41.250 "kg" | performed by "Alex Moreno (synthetic)" [P-OP1] | 2026-11-29T15:29:43.826643Z
-entry #2 | WEIGH | "microcrystalline cellulose" = 8.40 "kg" | performed by "Alex Moreno (synthetic)" [P-OP1] | 2026-11-29T15:29:43.841462Z | SUPERSEDED by entry #3
-entry #3 | WEIGH | "microcrystalline cellulose" = 8.04 "kg" | performed by "Alex Moreno (synthetic)" [P-OP1] | 2026-11-29T15:29:43.855796Z
+entry #1 | WEIGH | "magnesium glycinate" = 41.250 "kg" | performed by "Alex Moreno (synthetic)" [P-OP1] | 2026-11-29T15:47:18.689828Z
+entry #2 | WEIGH | "microcrystalline cellulose" = 8.40 "kg" | performed by "Alex Moreno (synthetic)" [P-OP1] | 2026-11-29T15:47:18.703852Z | SUPERSEDED by entry #3
+entry #3 | WEIGH | "microcrystalline cellulose" = 8.04 "kg" | performed by "Alex Moreno (synthetic)" [P-OP1] | 2026-11-29T15:47:18.717583Z
     corrects entry #2, reason: "Transcription error: balance printout BAL-SYN-02 reads 8.04 kg"
-entry #4 | BLEND | "blend time" = duration 00:20:00 | performed by "Sam Patel (synthetic)" [P-OP2] | 2026-11-29T15:29:43.870078Z
-entry #5 | ENCAP | "mean fill weight" = 0.502 "g" | performed by "Sam Patel (synthetic)" [P-OP2] | 2026-11-29T15:29:43.884310Z
-entry #6 | IPC | "moisture" = 3.1 "%" | performed by "Sam Patel (synthetic)" [P-OP2] | 2026-11-29T15:29:43.898240Z
+entry #4 | BLEND | "blend time" = duration 00:20:00 | performed by "Sam Patel (synthetic)" [P-OP2] | 2026-11-29T15:47:18.731094Z
+entry #5 | ENCAP | "mean fill weight" = 0.502 "g" | performed by "Sam Patel (synthetic)" [P-OP2] | 2026-11-29T15:47:18.744500Z
+entry #6 | IPC | "moisture" = 3.1 "%" | performed by "Sam Patel (synthetic)" [P-OP2] | 2026-11-29T15:47:18.757779Z
 
 SIGNATURES
-signature #1 | verified | entry #1 | "Sam Patel (synthetic)" [P-OP2] | 2026-11-29T15:29:43.912828Z | bound to sha256 e848fd4411296f92d18188049db75421ab4f775b84897026cebc6fc7d4e895d7 | user ID "op.patel"
-signature #2 | verified | entry #3 | "Sam Patel (synthetic)" [P-OP2] | 2026-11-29T15:29:43.967085Z | bound to sha256 a64e4d2609e7c6f7edc54b59f15ed4a1fa232d7ca379bc06fad2164baba1095c | user ID "op.patel"
-signature #3 | reviewed | lot record | "Robin Okafor (synthetic)" [P-QA1] | 2026-11-29T15:29:43.987462Z | bound to sha256 89ce23766ed2ffaa36ad9642d552449e65f84044a89d8e4b9783f92bbd421dfe | user ID "qa.okafor"
-signature #4 | approved for release | lot record | "Robin Okafor (synthetic)" [P-QA1] | 2026-11-29T15:29:44.006820Z | bound to sha256 f2358ecc7d422a592365d755cf71a475ec11b9caeb9610ccb282d44648b67cbd | user ID "qa.okafor"
+signature #1 | verified | entry #1 | "Sam Patel (synthetic)" [P-OP2] | 2026-11-29T15:47:18.771678Z | bound to sha256 2a0fa97515434c82f4aefd7fff9fb438a01820bf65fb0341ea81e2c22ad83bc7 | user ID "op.patel"
+signature #2 | verified | entry #3 | "Sam Patel (synthetic)" [P-OP2] | 2026-11-29T15:47:18.785794Z | bound to sha256 17080f3952bcb344f99079a0e3adcd91b0a08e674327e215de18e6dbddea0c2f | user ID "op.patel"
+signature #3 | reviewed | lot record | "Robin Okafor (synthetic)" [P-QA1] | 2026-11-29T15:47:18.804323Z | bound to sha256 488fb64ddd56521828b1cf093c24f580f595b5bbe7c1c8d3a73e4de3aed56355 | user ID "qa.okafor"
+signature #4 | approved for release | lot record | "Robin Okafor (synthetic)" [P-QA1] | 2026-11-29T15:47:18.822709Z | bound to sha256 aa8eaf4f478b73203a2e8f4e820befc2dc48c62930a197a2639947a45263c864 | user ID "qa.okafor"
 
 Integrity at export: internally_consistent (internal checks only; verification needs the external manifest)
 

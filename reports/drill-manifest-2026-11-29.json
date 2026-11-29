@@ -4,21 +4,21 @@
             "events": 9,
             "entries": 0,
             "head_seq": 9,
-            "head_hash": "f9a55b53078780e81a8eb6063f9ae32583fcaeaae0103ce7b2991835e418404c",
+            "head_hash": "28cb8e2122f312af3dadabcc9529e96ca38f78bda004ebda2efdf7fac32c1138",
             "signatures": 0
         },
         "SYN-LOT-0001": {
             "events": 11,
             "entries": 6,
             "head_seq": 11,
-            "head_hash": "bc7f8477d6fbe648d056a8cfd7980674e0ef922f3be1a848d293a45d37d81468",
+            "head_hash": "52e6479448bc1d0829f32acb1abf09f6364bf07be18b778a00f857fe1f9c3189",
             "signatures": 4
         },
         "SYN-LOT-0002": {
             "events": 5,
             "entries": 3,
             "head_seq": 5,
-            "head_hash": "25e22c0d2a66a36308033c48bc8cb0237e0449a44b7fef47ddb4b04793de70e3",
+            "head_hash": "463fd24682ad44f613692beeea08bb3eb8fbde35dac716903f6a4d8bef42fc13",
             "signatures": 1
         }
     },
@@ -34,11 +34,11 @@
     },
     "catalog": "6b81a04f5bf0e221fe9b1660ce5d7c17bf90d65dd4a7516321b2be3e8fe7f204",
     "database": "lab_drill",
-    "taken_at": "2026-11-29T15:29:44.155646Z",
+    "taken_at": "2026-11-29T15:47:18.937564Z",
     "reference": {
         "batch.person": "2f064a57b8ad1496b6fd6adaeb295fbd488a8e5ccde62f779bd498218aae71fe",
-        "batch.credential": "618b2f0a312d120abd1f49f3a438412a8cbffbf2ca02838795a301afc86e98d6",
-        "ops.schema_migration": "b655ef49faafce11e3f9782acac5c334d10b4be0d31d9601d38affb2e231f22e"
+        "batch.credential": "0605525bfc7a68b8f2821c7f3fe17d9b1a082419c37f6ad5a945b3eada4a1cec",
+        "ops.schema_migration": "2224985a3c0c7bdefab076add9860cecf53763672205f5f962b9080730480764"
     },
     "canon_version": "canon_v1",
     "manifest_format": "lab_manifest_v3"

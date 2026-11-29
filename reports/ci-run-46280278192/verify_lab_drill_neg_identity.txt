@@ -2,7 +2,7 @@
 identities | anomaly_detected | batch.credential op.moreno: row audited at seq 5 is missing; batch.credential op.patel: row audited at seq 6 is missing; batch.credential qa.okafor: row audited at seq 7 is missing; batch.credential qa.whitfield: row audited at seq 8 is missing; batch.credential qa.whitfield.2: row audited at seq 9 is missing
 (reference batch.credential) | anomaly_detected | the content of this reference set differs from the manifest
 (reference ops.schema_migration) | anomaly_detected | the content of this reference set differs from the manifest
-SYN-LOT-0001 | verified | chain: head seq 11 bc7f8477d6fb matches the external manifest
-SYN-LOT-0002 | verified | chain: head seq 5 25e22c0d2a66 matches the external manifest
+SYN-LOT-0001 | verified | chain: head seq 11 52e6479448bc matches the external manifest
+SYN-LOT-0002 | verified | chain: head seq 5 463fd24682ad matches the external manifest
 (table batch.credential) | anomaly_detected | 0 rows; the manifest recorded 5
 (table ops.schema_migration) | anomaly_detected | 0 rows; the manifest recorded 4
